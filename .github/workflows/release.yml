@@ -430,7 +430,13 @@ jobs:
           draft: false
           prerelease: false
           token: ${{ secrets.GITHUB_TOKEN }}
-          files: artifacts/*
+          # The Windows installer is uploaded from a nested path, so collect
+          # the packages by extension instead of only globbing the top level.
+          files: |
+            artifacts/**/*.deb
+            artifacts/**/*.exe
+            artifacts/**/*.zip
+            artifacts/**/*.apk
           body: |
             Linux packages, the Windows installer and portable build, and the
             arm64 APK built from ${{ github.sha }}.

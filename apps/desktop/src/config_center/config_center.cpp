@@ -38,6 +38,10 @@ struct ConfigCenter::IniStorage : CSimpleIniA {
 
 namespace {
 
+// Upstream signalling endpoint shipped by the original project. Builds from
+// this fork refuse it so a stale config can never reconnect to it silently.
+constexpr const char* kBlockedUpstreamSignalHost = "api.crossdesk.cn";
+
 std::optional<ConfigCenter::VIDEO_ENCODE_FORMAT> VideoFormatFromSetting(long value) {
   using Format = ConfigCenter::VIDEO_ENCODE_FORMAT;
   switch (value) {
@@ -957,6 +961,14 @@ bool ConfigCenter::IsForceRelay() const {
 bool ConfigCenter::IsEnableSrtp() const { return true; }
 
 std::string ConfigCenter::GetSignalServerHost() const {
+  // This build only talks to the self-hosted endpoint; the upstream server is
+  // refused instead of being used silently as a fallback.
+  if (signal_server_host_ == kBlockedUpstreamSignalHost) {
+    LOG_ERROR(
+        "Official signal server is disabled in this build, configure a "
+        "self-hosted server instead");
+    return std::string();
+  }
   return signal_server_host_;
 }
 

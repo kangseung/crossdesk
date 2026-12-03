@@ -47,10 +47,10 @@ constexpr uint32_t kRemoteDesktopDevicePointer = 2u;
 // back as an opaque restore token; ScreenCast sessions created through
 // RemoteDesktop reject persist_mode outright.
 constexpr uint32_t kPersistModeUntilRevoked = 2u;
-constexpr const char* kDesktopRestoreFileName = "wayland_desktop_restore";
+constexpr const char* kRestoreTokenFileName = "wayland_restore_token";
 
-std::filesystem::path DesktopRestorePath() {
-  return platform::GetCachePath("CrossDesk") / kDesktopRestoreFileName;
+std::filesystem::path RestoreTokenPath() {
+  return platform::GetCachePath("CrossDesk") / kRestoreTokenFileName;
 }
 
 std::string MakeToken(const char* prefix) {
@@ -646,8 +646,8 @@ bool ScreenCapturerWayland::SelectPortalDevices() {
         if (persist_consent_) {
           AppendDictEntryUint32(&options, "persist_mode",
                                 kPersistModeUntilRevoked);
-          if (!restore_data_.empty()) {
-            AppendDictEntryString(&options, "restore_data", restore_data_);
+          if (!restore_token_.empty()) {
+            AppendDictEntryString(&options, "restore_token", restore_token_);
           }
         }
         AppendDictEntryString(&options, "handle_token",
@@ -674,7 +674,7 @@ bool ScreenCapturerWayland::StartPortalSession() {
   const char* session_handle = session_handle_.c_str();
   const char* parent_window = "";
   pointer_granted_ = false;
-  std::string restore_data;
+  std::string restore_token;
   const bool ok = SendPortalRequestAndHandleResponse(
       dbus_connection_, kPortalRemoteDesktopInterface, "Start", "Start",
       [&](DBusMessage* message) {
@@ -724,13 +724,13 @@ bool ScreenCapturerWayland::StartPortalSession() {
                   LOG_ERROR("Start response carried no usable screencast stream");
                   return false;
                 }
-              } else if (strcmp(key, "restore_data") == 0) {
+              } else if (strcmp(key, "restore_token") == 0) {
                 const char* token = nullptr;
                 if (dbus_message_iter_get_arg_type(&variant) ==
                     DBUS_TYPE_STRING) {
                   dbus_message_iter_get_basic(&variant, &token);
                   if (token && *token) {
-                    restore_data = token;
+                    restore_token = token;
                   }
                 }
               }
@@ -757,7 +757,7 @@ bool ScreenCapturerWayland::StartPortalSession() {
   }
 
   // Keep the consent token so the next connection restores without a dialog.
-  SaveDesktopRestoreData(restore_data);
+  SaveRestoreToken(restore_token);
 
   const int requested = monitor_index_.load();
   if (!SelectActiveStream(requested < 0 ? 0 : requested)) {
@@ -902,8 +902,8 @@ bool ScreenCapturerWayland::SelectActiveStream(int index) {
   return true;
 }
 
-std::string ScreenCapturerWayland::LoadDesktopRestoreData() const {
-  std::ifstream file(DesktopRestorePath());
+std::string ScreenCapturerWayland::LoadRestoreToken() const {
+  std::ifstream file(RestoreTokenPath());
   if (!file) {
     return std::string();
   }
@@ -912,26 +912,26 @@ std::string ScreenCapturerWayland::LoadDesktopRestoreData() const {
   return token;
 }
 
-void ScreenCapturerWayland::SaveDesktopRestoreData(
-    const std::string& restore_data) {
-  if (restore_data.empty() || restore_data == restore_data_) {
+void ScreenCapturerWayland::SaveRestoreToken(
+    const std::string& restore_token) {
+  if (restore_token.empty() || restore_token == restore_token_) {
     return;
   }
-  std::ofstream file(DesktopRestorePath(), std::ios::trunc);
+  std::ofstream file(RestoreTokenPath(), std::ios::trunc);
   if (!file) {
     LOG_WARN("Failed to store the Wayland desktop restore token");
     return;
   }
-  file << restore_data;
-  restore_data_ = restore_data;
+  file << restore_token;
+  restore_token_ = restore_token;
   LOG_INFO("Stored the Wayland desktop restore token");
 }
 
 void ScreenCapturerWayland::ForgetStoredConsent() {
-  restore_data_.clear();
+  restore_token_.clear();
   persist_consent_ = false;
   std::error_code error;
-  std::filesystem::remove(DesktopRestorePath(), error);
+  std::filesystem::remove(RestoreTokenPath(), error);
   if (error) {
     LOG_WARN("Failed to drop the stored Wayland consent: {}", error.message());
   }

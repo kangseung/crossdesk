@@ -77,7 +77,7 @@ int ScreenCapturerWayland::Init(const int fps, cb_desktop_data cb) {
   display_info_list_.push_back(
       DisplayInfo(display_name_, 0, 0, kFallbackWidth, kFallbackHeight));
   portal_streams_.clear();
-  restore_data_ = LoadDesktopRestoreData();
+  restore_token_ = LoadRestoreToken();
   persist_consent_ = true;
   monitor_index_ = 0;
   active_stream_index_ = 0;
@@ -210,7 +210,7 @@ void ScreenCapturerWayland::Run() {
     CleanupPipeWire();
     ClosePortalSession();
     CleanupDbus();
-    if (restore_data_.empty() || !running_) {
+    if (restore_token_.empty() || !running_) {
       LOG_ERROR("Wayland portal capture could not start");
       running_ = false;
       return;

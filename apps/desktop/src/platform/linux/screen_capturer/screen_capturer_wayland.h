@@ -67,8 +67,8 @@ class ScreenCapturerWayland : public ScreenCapturer {
   bool EnsurePipeWireRuntimeAvailable() const;
   bool OpenPipeWireRemote();
   bool SetupPipeWireStream(bool relaxed_connect, PipeWireConnectMode mode);
-  std::string LoadDesktopRestoreData() const;
-  void SaveDesktopRestoreData(const std::string& restore_data);
+  std::string LoadRestoreToken() const;
+  void SaveRestoreToken(const std::string& restore_token);
   void ForgetStoredConsent();
 
   void Run();
@@ -107,7 +107,7 @@ class ScreenCapturerWayland : public ScreenCapturer {
   cb_desktop_data callback_ = nullptr;
   std::vector<DisplayInfo> display_info_list_;
   std::vector<PortalStreamInfo> portal_streams_;
-  std::string restore_data_;
+  std::string restore_token_;
   // Cleared when the portal rejects the persisted consent, so the retry never
   // resends options the backend refused.
   bool persist_consent_ = true;

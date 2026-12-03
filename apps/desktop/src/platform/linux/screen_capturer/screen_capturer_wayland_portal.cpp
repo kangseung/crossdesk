@@ -43,11 +43,14 @@ constexpr uint32_t kCursorModeHidden = 1u;
 constexpr uint32_t kCursorModeEmbedded = 2u;
 constexpr uint32_t kCursorModeMetadata = 4u;
 constexpr uint32_t kRemoteDesktopDevicePointer = 2u;
-constexpr uint32_t kPersistModePersistent = 2u;
-constexpr const char* kRestoreTokenFileName = "wayland_screencast_token";
+// KDE keeps the RemoteDesktop consent in its own permission store and hands it
+// back as an opaque restore token; ScreenCast sessions created through
+// RemoteDesktop reject persist_mode outright.
+constexpr uint32_t kPersistModeUntilRevoked = 2u;
+constexpr const char* kDesktopRestoreFileName = "wayland_desktop_restore";
 
-std::filesystem::path RestoreTokenPath() {
-  return platform::GetCachePath("CrossDesk") / kRestoreTokenFileName;
+std::filesystem::path DesktopRestorePath() {
+  return platform::GetCachePath("CrossDesk") / kDesktopRestoreFileName;
 }
 
 std::string MakeToken(const char* prefix) {
@@ -560,12 +563,6 @@ bool ScreenCapturerWayland::SelectPortalSource() {
         // wants to watch while the session stays open.
         AppendDictEntryBool(&options, "multiple", true);
         AppendDictEntryUint32(&options, "cursor_mode", cursor_mode);
-        // Keep the granted outputs across connections so a reconnection does
-        // not ask the user to pick a screen again.
-        AppendDictEntryUint32(&options, "persist_mode", kPersistModePersistent);
-        if (!restore_token_.empty()) {
-          AppendDictEntryString(&options, "restore_token", restore_token_);
-        }
         AppendDictEntryString(&options, "handle_token",
                               MakeToken("crossdesk_req"));
         dbus_message_iter_close_container(&iter, &options);
@@ -644,6 +641,12 @@ bool ScreenCapturerWayland::SelectPortalDevices() {
         dbus_message_iter_open_container(&iter, DBUS_TYPE_ARRAY, "{sv}",
                                          &options);
         AppendDictEntryUint32(&options, "types", WaylandPointerDeviceTypes(dbus_connection_));
+        // Persist on the RemoteDesktop interface only: the ScreenCast
+        // SelectSources call rejects persist_mode for these sessions.
+        AppendDictEntryUint32(&options, "persist_mode", kPersistModeUntilRevoked);
+        if (!restore_data_.empty()) {
+          AppendDictEntryString(&options, "restore_data", restore_data_);
+        }
         AppendDictEntryString(&options, "handle_token",
                               MakeToken("crossdesk_req"));
         dbus_message_iter_close_container(&iter, &options);
@@ -668,7 +671,7 @@ bool ScreenCapturerWayland::StartPortalSession() {
   const char* session_handle = session_handle_.c_str();
   const char* parent_window = "";
   pointer_granted_ = false;
-  std::string restore_token;
+  std::string restore_data;
   const bool ok = SendPortalRequestAndHandleResponse(
       dbus_connection_, kPortalRemoteDesktopInterface, "Start", "Start",
       [&](DBusMessage* message) {
@@ -718,13 +721,13 @@ bool ScreenCapturerWayland::StartPortalSession() {
                   LOG_ERROR("Start response carried no usable screencast stream");
                   return false;
                 }
-              } else if (strcmp(key, "restore_token") == 0) {
+              } else if (strcmp(key, "restore_data") == 0) {
                 const char* token = nullptr;
                 if (dbus_message_iter_get_arg_type(&variant) ==
                     DBUS_TYPE_STRING) {
                   dbus_message_iter_get_basic(&variant, &token);
                   if (token && *token) {
-                    restore_token = token;
+                    restore_data = token;
                   }
                 }
               }
@@ -750,8 +753,8 @@ bool ScreenCapturerWayland::StartPortalSession() {
     return false;
   }
 
-  // Keep the token of the granted outputs the portal just handed out.
-  SavePortalRestoreToken(restore_token);
+  // Keep the consent token so the next connection restores without a dialog.
+  SaveDesktopRestoreData(restore_data);
 
   const int requested = monitor_index_.load();
   if (!SelectActiveStream(requested < 0 ? 0 : requested)) {
@@ -896,8 +899,8 @@ bool ScreenCapturerWayland::SelectActiveStream(int index) {
   return true;
 }
 
-std::string ScreenCapturerWayland::LoadPortalRestoreToken() const {
-  std::ifstream file(RestoreTokenPath());
+std::string ScreenCapturerWayland::LoadDesktopRestoreData() const {
+  std::ifstream file(DesktopRestorePath());
   if (!file) {
     return std::string();
   }
@@ -906,19 +909,28 @@ std::string ScreenCapturerWayland::LoadPortalRestoreToken() const {
   return token;
 }
 
-void ScreenCapturerWayland::SavePortalRestoreToken(
-    const std::string& restore_token) {
-  if (restore_token.empty() || restore_token == restore_token_) {
+void ScreenCapturerWayland::SaveDesktopRestoreData(
+    const std::string& restore_data) {
+  if (restore_data.empty() || restore_data == restore_data_) {
     return;
   }
-  std::ofstream file(RestoreTokenPath(), std::ios::trunc);
+  std::ofstream file(DesktopRestorePath(), std::ios::trunc);
   if (!file) {
-    LOG_WARN("Failed to store the Wayland screencast restore token");
+    LOG_WARN("Failed to store the Wayland desktop restore token");
     return;
   }
-  file << restore_token;
-  restore_token_ = restore_token;
-  LOG_INFO("Stored the Wayland screencast restore token");
+  file << restore_data;
+  restore_data_ = restore_data;
+  LOG_INFO("Stored the Wayland desktop restore token");
+}
+
+void ScreenCapturerWayland::ForgetStoredConsent() {
+  restore_data_.clear();
+  std::error_code error;
+  std::filesystem::remove(DesktopRestorePath(), error);
+  if (error) {
+    LOG_WARN("Failed to drop the stored Wayland consent: {}", error.message());
+  }
 }
 
 bool ScreenCapturerWayland::OpenPipeWireRemote() {

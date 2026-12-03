@@ -67,8 +67,9 @@ class ScreenCapturerWayland : public ScreenCapturer {
   bool EnsurePipeWireRuntimeAvailable() const;
   bool OpenPipeWireRemote();
   bool SetupPipeWireStream(bool relaxed_connect, PipeWireConnectMode mode);
-  std::string LoadPortalRestoreToken() const;
-  void SavePortalRestoreToken(const std::string& restore_token);
+  std::string LoadDesktopRestoreData() const;
+  void SaveDesktopRestoreData(const std::string& restore_data);
+  void ForgetStoredConsent();
 
   void Run();
   void CleanupPipeWire();
@@ -106,7 +107,7 @@ class ScreenCapturerWayland : public ScreenCapturer {
   cb_desktop_data callback_ = nullptr;
   std::vector<DisplayInfo> display_info_list_;
   std::vector<PortalStreamInfo> portal_streams_;
-  std::string restore_token_;
+  std::string restore_data_;
 
   DBusConnection* dbus_connection_ = nullptr;
   std::string session_handle_;

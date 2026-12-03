@@ -77,7 +77,7 @@ int ScreenCapturerWayland::Init(const int fps, cb_desktop_data cb) {
   display_info_list_.push_back(
       DisplayInfo(display_name_, 0, 0, kFallbackWidth, kFallbackHeight));
   portal_streams_.clear();
-  restore_token_ = LoadPortalRestoreToken();
+  restore_data_ = LoadDesktopRestoreData();
   monitor_index_ = 0;
   active_stream_index_ = 0;
   pending_switch_ = -1;
@@ -206,11 +206,26 @@ void ScreenCapturerWayland::Run() {
   };
 
   if (!setup_pipeline()) {
-    running_ = false;
     CleanupPipeWire();
     ClosePortalSession();
     CleanupDbus();
-    return;
+    if (restore_data_.empty() || !running_) {
+      LOG_ERROR("Wayland portal capture could not start");
+      running_ = false;
+      return;
+    }
+    // A stale or rejected consent token must never block the capture itself.
+    // Drop it, forget it on disk and ask the portal for a fresh consent once.
+    LOG_WARN("Wayland portal rejected the stored consent, retrying without it");
+    ForgetStoredConsent();
+    if (!setup_pipeline()) {
+      LOG_ERROR("Wayland portal capture could not start without consent data");
+      CleanupPipeWire();
+      ClosePortalSession();
+      CleanupDbus();
+      running_ = false;
+      return;
+    }
   }
   while (running_) {
     if (const int requested = pending_switch_.exchange(-1); requested >= 0) {

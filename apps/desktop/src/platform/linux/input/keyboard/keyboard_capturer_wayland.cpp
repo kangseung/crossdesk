@@ -2,7 +2,10 @@
 
 #include <chrono>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
 #include <map>
+#include <string>
 
 #if defined(CROSSDESK_HAS_WAYLAND_CAPTURER) && CROSSDESK_HAS_WAYLAND_CAPTURER
 #include <X11/Xlib.h>
@@ -12,6 +15,7 @@
 #endif
 
 #include "linux_evdev_keycode.h"
+#include "platform/path_backend.h"
 #include "rd_log.h"
 #include "wayland_portal_shared.h"
 
@@ -36,6 +40,14 @@ constexpr const char* kPortalSessionPathPrefix =
 constexpr uint32_t kRemoteDesktopDeviceKeyboard = 1u;
 constexpr uint32_t kKeyboardReleased = 0u;
 constexpr uint32_t kKeyboardPressed = 1u;
+// KDE stores the RemoteDesktop consent per device set, so the keyboard session
+// keeps its own token instead of sharing the ScreenCast one.
+constexpr uint32_t kPersistModeUntilRevoked = 2u;
+constexpr const char* kRestoreTokenFileName = "wayland_keyboard_restore_token";
+
+std::filesystem::path RestoreTokenPath() {
+  return platform::GetCachePath("CrossDesk") / kRestoreTokenFileName;
+}
 
 int NormalizeFallbackKeysym(int keysym) {
   if (keysym >= XK_A && keysym <= XK_Z) {
@@ -92,6 +104,29 @@ void AppendEmptyOptionsDict(DBusMessageIter* iter) {
   DBusMessageIter options;
   dbus_message_iter_open_container(iter, DBUS_TYPE_ARRAY, "{sv}", &options);
   dbus_message_iter_close_container(iter, &options);
+}
+
+std::string LoadRestoreToken() {
+  std::ifstream file(RestoreTokenPath());
+  if (!file) {
+    return std::string();
+  }
+  std::string token;
+  std::getline(file, token);
+  return token;
+}
+
+void SaveRestoreToken(const std::string& restore_token) {
+  if (restore_token.empty()) {
+    return;
+  }
+  std::ofstream file(RestoreTokenPath(), std::ios::trunc);
+  if (!file) {
+    LOG_WARN("Failed to store the Wayland keyboard restore token");
+    return;
+  }
+  file << restore_token;
+  LOG_INFO("Stored the Wayland keyboard restore token");
 }
 
 bool ReadPathLikeVariant(DBusMessageIter* variant, std::string* value) {
@@ -460,6 +495,7 @@ bool PlatformKeyboardCapturer::InitWaylandPortal() {
   }
 
   const char* session_handle = wayland_session_handle_.c_str();
+  const std::string restore_token = LoadRestoreToken();
   const bool select_ok = SendPortalRequestAndHandleResponse(
       dbus_connection_, kPortalRemoteDesktopInterface, "SelectDevices",
       "SelectDevices",
@@ -472,6 +508,13 @@ bool PlatformKeyboardCapturer::InitWaylandPortal() {
         dbus_message_iter_open_container(&iter, DBUS_TYPE_ARRAY, "{sv}",
                                          &options);
         AppendDictEntryUint32(&options, "types", kRemoteDesktopDeviceKeyboard);
+        // Ask KDE to remember this consent; without it every connection shows
+        // the input-device dialog again.
+        AppendDictEntryUint32(&options, "persist_mode",
+                              kPersistModeUntilRevoked);
+        if (!restore_token.empty()) {
+          AppendDictEntryString(&options, "restore_token", restore_token);
+        }
         AppendDictEntryString(&options, "handle_token",
                               MakeToken("crossdesk_keyboard_req"));
         dbus_message_iter_close_container(&iter, &options);
@@ -493,6 +536,7 @@ bool PlatformKeyboardCapturer::InitWaylandPortal() {
 
   const char* parent_window = "";
   bool keyboard_granted = false;
+  std::string session_restore_token;
   const bool start_ok = SendPortalRequestAndHandleResponse(
       dbus_connection_, kPortalRemoteDesktopInterface, "Start", "Start",
       [&](DBusMessage* message) {
@@ -531,6 +575,15 @@ bool PlatformKeyboardCapturer::InitWaylandPortal() {
               dbus_message_iter_recurse(&entry, &variant);
               if (strcmp(key, "devices") == 0) {
                 ReadUint32Like(&variant, &granted_devices);
+              } else if (strcmp(key, "restore_token") == 0) {
+                const char* token = nullptr;
+                if (dbus_message_iter_get_arg_type(&variant) ==
+                    DBUS_TYPE_STRING) {
+                  dbus_message_iter_get_basic(&variant, &token);
+                  if (token && *token) {
+                    session_restore_token = token;
+                  }
+                }
               }
             }
           }
@@ -558,6 +611,9 @@ bool PlatformKeyboardCapturer::InitWaylandPortal() {
     CleanupWaylandPortal();
     return false;
   }
+
+  // Keep the consent token so the next connection restores without a dialog.
+  SaveRestoreToken(session_restore_token);
 
   return true;
 #else

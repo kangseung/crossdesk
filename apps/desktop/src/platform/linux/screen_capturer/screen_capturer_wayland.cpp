@@ -76,14 +76,15 @@ int ScreenCapturerWayland::Init(const int fps, cb_desktop_data cb) {
   display_info_list_.clear();
   display_info_list_.push_back(
       DisplayInfo(display_name_, 0, 0, kFallbackWidth, kFallbackHeight));
+  portal_streams_.clear();
+  restore_token_ = LoadPortalRestoreToken();
   monitor_index_ = 0;
+  active_stream_index_ = 0;
+  pending_switch_ = -1;
   initial_monitor_index_ = 0;
   frame_width_ = kFallbackWidth;
   frame_height_ = kFallbackHeight;
   frame_stride_ = kFallbackWidth * 4;
-  portal_has_logical_size_ = false;
-  portal_stream_width_ = 0;
-  portal_stream_height_ = 0;
   logical_width_ = kFallbackWidth;
   logical_height_ = kFallbackHeight;
   return 0;
@@ -92,7 +93,11 @@ int ScreenCapturerWayland::Init(const int fps, cb_desktop_data cb) {
 int ScreenCapturerWayland::Destroy() {
   Stop();
   nv12_.clear();
-  display_info_list_.clear();
+  {
+    std::lock_guard<std::mutex> lock(display_mutex_);
+    display_info_list_.clear();
+    portal_streams_.clear();
+  }
   callback_ = nullptr;
   return 0;
 }
@@ -149,21 +154,34 @@ int ScreenCapturerWayland::Resume([[maybe_unused]] int monitor_index) {
 }
 
 int ScreenCapturerWayland::SwitchTo(int monitor_index) {
-  if (monitor_index != 0) {
-    LOG_WARN("Wayland screencast currently supports one logical display");
-    return -1;
+  {
+    std::lock_guard<std::mutex> lock(display_mutex_);
+    if (monitor_index < 0 ||
+        monitor_index >= static_cast<int>(display_info_list_.size())) {
+      LOG_WARN(
+          "Wayland screencast switch rejected: monitor {} is out of range "
+          "(displays {})",
+          monitor_index, display_info_list_.size());
+      return -1;
+    }
+    monitor_index_ = monitor_index;
+    // Before the portal session exists there is no PipeWire stream to swap. The
+    // selection is applied when Start() negotiates the screencast.
+    if (!running_ || portal_streams_.empty() ||
+        monitor_index == active_stream_index_.load()) {
+      return 0;
+    }
   }
-
-  monitor_index_ = 0;
+  pending_switch_ = monitor_index;
   return 0;
 }
 
 int ScreenCapturerWayland::ResetToInitialMonitor() {
-  monitor_index_ = initial_monitor_index_;
-  return 0;
+  return SwitchTo(initial_monitor_index_);
 }
 
 std::vector<DisplayInfo> ScreenCapturerWayland::GetDisplayInfoList() {
+  std::lock_guard<std::mutex> lock(display_mutex_);
   return display_info_list_;
 }
 
@@ -195,6 +213,29 @@ void ScreenCapturerWayland::Run() {
     return;
   }
   while (running_) {
+    if (const int requested = pending_switch_.exchange(-1); requested >= 0) {
+      if (!SelectActiveStream(requested)) {
+        LOG_WARN("Wayland screencast cannot switch to stream {}", requested);
+      } else {
+        // The portal keeps every selected stream alive, so switching monitors
+        // only rebinds PipeWire to the new node instead of reopening the
+        // session (and re-prompting the user).
+        LOG_INFO("Wayland screencast switched to stream {}", requested);
+        CleanupPipeWire();
+        std::this_thread::sleep_for(kPipeWireCloseSettleDelay);
+        pipewire_format_ready_.store(false);
+        pipewire_stream_start_ms_.store(0);
+        pipewire_last_frame_ms_.store(0);
+        recovery_index = 0;
+        if (!setup_pipewire()) {
+          LOG_ERROR(
+              "Wayland screencast could not restart PipeWire for stream {}",
+              requested);
+          pipewire_stream_start_ms_.store(NowMs());
+        }
+      }
+    }
+
     if (!paused_) {
       const int64_t now = NowMs();
       const int64_t stream_start = pipewire_stream_start_ms_.load();

@@ -1,6 +1,7 @@
 #include "screen_capturer_wayland.h"
 
 #include <remote_action.h>
+#include "platform/path_backend.h"
 #include "screen_capturer_wayland_build.h"
 #include "wayland_portal_shared.h"
 
@@ -10,6 +11,8 @@
 
 #include <chrono>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
 #include <functional>
 #include <string>
 
@@ -40,6 +43,12 @@ constexpr uint32_t kCursorModeHidden = 1u;
 constexpr uint32_t kCursorModeEmbedded = 2u;
 constexpr uint32_t kCursorModeMetadata = 4u;
 constexpr uint32_t kRemoteDesktopDevicePointer = 2u;
+constexpr uint32_t kPersistModePersistent = 2u;
+constexpr const char* kRestoreTokenFileName = "wayland_screencast_token";
+
+std::filesystem::path RestoreTokenPath() {
+  return platform::GetCachePath("CrossDesk") / kRestoreTokenFileName;
+}
 
 std::string MakeToken(const char* prefix) {
   const auto now = std::chrono::steady_clock::now().time_since_epoch().count();
@@ -547,8 +556,16 @@ bool ScreenCapturerWayland::SelectPortalSource() {
         dbus_message_iter_open_container(&iter, DBUS_TYPE_ARRAY, "{sv}",
                                          &options);
         AppendDictEntryUint32(&options, "types", kScreenCastSourceMonitor);
-        AppendDictEntryBool(&options, "multiple", false);
+        // One consent covers every monitor; the controller picks the stream it
+        // wants to watch while the session stays open.
+        AppendDictEntryBool(&options, "multiple", true);
         AppendDictEntryUint32(&options, "cursor_mode", cursor_mode);
+        // Keep the granted outputs across connections so a reconnection does
+        // not ask the user to pick a screen again.
+        AppendDictEntryUint32(&options, "persist_mode", kPersistModePersistent);
+        if (!restore_token_.empty()) {
+          AppendDictEntryString(&options, "restore_token", restore_token_);
+        }
         AppendDictEntryString(&options, "handle_token",
                               MakeToken("crossdesk_req"));
         dbus_message_iter_close_container(&iter, &options);
@@ -651,6 +668,7 @@ bool ScreenCapturerWayland::StartPortalSession() {
   const char* session_handle = session_handle_.c_str();
   const char* parent_window = "";
   pointer_granted_ = false;
+  std::string restore_token;
   const bool ok = SendPortalRequestAndHandleResponse(
       dbus_connection_, kPortalRemoteDesktopInterface, "Start", "Start",
       [&](DBusMessage* message) {
@@ -696,90 +714,17 @@ bool ScreenCapturerWayland::StartPortalSession() {
                   granted_devices = static_cast<uint32_t>(granted_devices_int);
                 }
               } else if (strcmp(key, "streams") == 0) {
-                DBusMessageIter streams;
-                dbus_message_iter_recurse(&variant, &streams);
-
-                if (dbus_message_iter_get_arg_type(&streams) ==
-                    DBUS_TYPE_STRUCT) {
-                  DBusMessageIter stream;
-                  dbus_message_iter_recurse(&streams, &stream);
-
-                  if (dbus_message_iter_get_arg_type(&stream) ==
-                      DBUS_TYPE_UINT32) {
-                    dbus_message_iter_get_basic(&stream, &pipewire_node_id_);
-                  }
-
-                  if (dbus_message_iter_next(&stream) &&
-                      dbus_message_iter_get_arg_type(&stream) ==
-                          DBUS_TYPE_ARRAY) {
-                    DBusMessageIter props;
-                    int stream_width = 0;
-                    int stream_height = 0;
-                    int logical_width = 0;
-                    int logical_height = 0;
-                    dbus_message_iter_recurse(&stream, &props);
-                    while (dbus_message_iter_get_arg_type(&props) !=
-                           DBUS_TYPE_INVALID) {
-                      if (dbus_message_iter_get_arg_type(&props) ==
-                          DBUS_TYPE_DICT_ENTRY) {
-                        DBusMessageIter prop_entry;
-                        dbus_message_iter_recurse(&props, &prop_entry);
-
-                        const char* prop_key = nullptr;
-                        dbus_message_iter_get_basic(&prop_entry, &prop_key);
-                        if (prop_key && dbus_message_iter_next(&prop_entry) &&
-                            dbus_message_iter_get_arg_type(&prop_entry) ==
-                                DBUS_TYPE_VARIANT) {
-                          DBusMessageIter prop_variant;
-                          dbus_message_iter_recurse(&prop_entry, &prop_variant);
-                          if (dbus_message_iter_get_arg_type(&prop_variant) ==
-                              DBUS_TYPE_STRUCT) {
-                            DBusMessageIter size_iter;
-                            int width = 0;
-                            int height = 0;
-                            dbus_message_iter_recurse(&prop_variant,
-                                                      &size_iter);
-                            if (ReadIntLike(&size_iter, &width) &&
-                                dbus_message_iter_next(&size_iter) &&
-                                ReadIntLike(&size_iter, &height)) {
-                              if (strcmp(prop_key, "logical_size") == 0) {
-                                logical_width = width;
-                                logical_height = height;
-                              } else if (strcmp(prop_key, "size") == 0) {
-                                stream_width = width;
-                                stream_height = height;
-                              }
-                            }
-                          }
-                        }
-                      }
-                      dbus_message_iter_next(&props);
-                    }
-
-                    const int picked_width =
-                        logical_width > 0 ? logical_width : stream_width;
-                    const int picked_height =
-                        logical_height > 0 ? logical_height : stream_height;
-                    LOG_INFO(
-                        "Wayland portal stream geometry: stream_size={}x{}, "
-                        "logical_size={}x{}, pointer_space={}x{}",
-                        stream_width, stream_height, logical_width,
-                        logical_height, picked_width, picked_height);
-
-                    portal_stream_width_ = stream_width;
-                    portal_stream_height_ = stream_height;
-                    portal_has_logical_size_ =
-                        logical_width > 0 && logical_height > 0;
-
-                    if (logical_width > 0 && logical_height > 0) {
-                      logical_width_ = logical_width;
-                      logical_height_ = logical_height;
-                      UpdateDisplayGeometry(logical_width_, logical_height_);
-                    } else if (stream_width > 0 && stream_height > 0) {
-                      logical_width_ = stream_width;
-                      logical_height_ = stream_height;
-                      UpdateDisplayGeometry(logical_width_, logical_height_);
-                    }
+                if (!ParsePortalStreams(&variant)) {
+                  LOG_ERROR("Start response carried no usable screencast stream");
+                  return false;
+                }
+              } else if (strcmp(key, "restore_token") == 0) {
+                const char* token = nullptr;
+                if (dbus_message_iter_get_arg_type(&variant) ==
+                    DBUS_TYPE_STRING) {
+                  dbus_message_iter_get_basic(&variant, &token);
+                  if (token && *token) {
+                    restore_token = token;
                   }
                 }
               }
@@ -796,7 +741,7 @@ bool ScreenCapturerWayland::StartPortalSession() {
     return false;
   }
 
-  if (pipewire_node_id_ == 0) {
+  if (portal_streams_.empty()) {
     LOG_ERROR("Start response did not include a PipeWire node id");
     return false;
   }
@@ -805,16 +750,175 @@ bool ScreenCapturerWayland::StartPortalSession() {
     return false;
   }
 
-  shared_session_registered_ =
-      PublishSharedWaylandPortalSession(SharedWaylandPortalSessionInfo{
-          dbus_connection_, session_handle_, pipewire_node_id_, logical_width_,
-          logical_height_, pointer_granted_, touch_granted_});
+  // Keep the token of the granted outputs the portal just handed out.
+  SavePortalRestoreToken(restore_token);
+
+  const int requested = monitor_index_.load();
+  if (!SelectActiveStream(requested < 0 ? 0 : requested)) {
+    LOG_ERROR("Wayland screencast cannot activate display {}", requested);
+    return false;
+  }
   if (!shared_session_registered_) {
     LOG_WARN("Failed to publish shared Wayland portal session");
   }
 
-  LOG_INFO("Wayland screencast ready, node_id={}", pipewire_node_id_);
+  LOG_INFO("Wayland screencast ready, displays={}, node_id={}",
+           portal_streams_.size(), pipewire_node_id_);
   return true;
+}
+
+bool ScreenCapturerWayland::ParsePortalStreams(DBusMessageIter* variant) {
+  if (!variant) {
+    return false;
+  }
+
+  DBusMessageIter streams;
+  dbus_message_iter_recurse(variant, &streams);
+
+  std::vector<PortalStreamInfo> parsed;
+  while (dbus_message_iter_get_arg_type(&streams) == DBUS_TYPE_STRUCT) {
+    DBusMessageIter stream;
+    dbus_message_iter_recurse(&streams, &stream);
+
+    PortalStreamInfo info;
+    if (dbus_message_iter_get_arg_type(&stream) == DBUS_TYPE_UINT32) {
+      dbus_message_iter_get_basic(&stream, &info.node_id);
+    }
+
+    if (dbus_message_iter_next(&stream) &&
+        dbus_message_iter_get_arg_type(&stream) == DBUS_TYPE_ARRAY) {
+      DBusMessageIter props;
+      int stream_width = 0;
+      int stream_height = 0;
+      int logical_width = 0;
+      int logical_height = 0;
+      dbus_message_iter_recurse(&stream, &props);
+      while (dbus_message_iter_get_arg_type(&props) != DBUS_TYPE_INVALID) {
+        if (dbus_message_iter_get_arg_type(&props) == DBUS_TYPE_DICT_ENTRY) {
+          DBusMessageIter prop_entry;
+          dbus_message_iter_recurse(&props, &prop_entry);
+
+          const char* prop_key = nullptr;
+          dbus_message_iter_get_basic(&prop_entry, &prop_key);
+          if (prop_key && dbus_message_iter_next(&prop_entry) &&
+              dbus_message_iter_get_arg_type(&prop_entry) ==
+                  DBUS_TYPE_VARIANT) {
+            DBusMessageIter prop_variant;
+            dbus_message_iter_recurse(&prop_entry, &prop_variant);
+            if (dbus_message_iter_get_arg_type(&prop_variant) ==
+                DBUS_TYPE_STRUCT) {
+              DBusMessageIter size_iter;
+              int width = 0;
+              int height = 0;
+              dbus_message_iter_recurse(&prop_variant, &size_iter);
+              if (ReadIntLike(&size_iter, &width) &&
+                  dbus_message_iter_next(&size_iter) &&
+                  ReadIntLike(&size_iter, &height)) {
+                if (strcmp(prop_key, "logical_size") == 0) {
+                  logical_width = width;
+                  logical_height = height;
+                } else if (strcmp(prop_key, "size") == 0) {
+                  stream_width = width;
+                  stream_height = height;
+                }
+              }
+            }
+          }
+        }
+        dbus_message_iter_next(&props);
+      }
+
+      // KWin reports the stream size in logical pixels. The same logical
+      // pixels are the coordinate space of absolute pointer motion, so the
+      // pointer space must never be derived from the frame geometry.
+      info.width = logical_width > 0 ? logical_width : stream_width;
+      info.height = logical_height > 0 ? logical_height : stream_height;
+      LOG_INFO(
+          "Wayland portal stream: node_id={}, stream_size={}x{}, "
+          "logical_size={}x{}, pointer_space={}x{}",
+          info.node_id, stream_width, stream_height, logical_width,
+          logical_height, info.width, info.height);
+    }
+
+    if (info.node_id == 0 || info.width <= 0 || info.height <= 0) {
+      LOG_ERROR(
+          "Wayland portal returned an unusable stream: node_id={}, size={}x{}",
+          info.node_id, info.width, info.height);
+      return false;
+    }
+
+    parsed.push_back(info);
+    dbus_message_iter_next(&streams);
+  }
+
+  if (parsed.empty()) {
+    return false;
+  }
+
+  std::lock_guard<std::mutex> lock(display_mutex_);
+  portal_streams_ = std::move(parsed);
+  display_info_list_.clear();
+  display_info_list_.reserve(portal_streams_.size());
+  for (size_t i = 0; i < portal_streams_.size(); ++i) {
+    const PortalStreamInfo& stream = portal_streams_[i];
+    display_info_list_.push_back(DisplayInfo(
+        reinterpret_cast<void*>(static_cast<uintptr_t>(stream.node_id)),
+        "WAYLAND" + std::to_string(i), i == 0, 0, 0, stream.width,
+        stream.height));
+  }
+  return true;
+}
+
+bool ScreenCapturerWayland::SelectActiveStream(int index) {
+  PortalStreamInfo stream;
+  {
+    std::lock_guard<std::mutex> lock(display_mutex_);
+    if (index < 0 || index >= static_cast<int>(portal_streams_.size())) {
+      return false;
+    }
+    stream = portal_streams_[index];
+    active_stream_index_ = index;
+    monitor_index_ = index;
+  }
+
+  pipewire_node_id_ = stream.node_id;
+  logical_width_ = stream.width;
+  logical_height_ = stream.height;
+
+  if (dbus_connection_ && !session_handle_.empty()) {
+    // The pointer controller reads the shared session, so it must follow the
+    // stream the viewer is currently watching.
+    shared_session_registered_ = PublishSharedWaylandPortalSession(
+        SharedWaylandPortalSessionInfo{
+            dbus_connection_, session_handle_, stream.node_id, stream.width,
+            stream.height, pointer_granted_, touch_granted_});
+  }
+  return true;
+}
+
+std::string ScreenCapturerWayland::LoadPortalRestoreToken() const {
+  std::ifstream file(RestoreTokenPath());
+  if (!file) {
+    return std::string();
+  }
+  std::string token;
+  std::getline(file, token);
+  return token;
+}
+
+void ScreenCapturerWayland::SavePortalRestoreToken(
+    const std::string& restore_token) {
+  if (restore_token.empty() || restore_token == restore_token_) {
+    return;
+  }
+  std::ofstream file(RestoreTokenPath(), std::ios::trunc);
+  if (!file) {
+    LOG_WARN("Failed to store the Wayland screencast restore token");
+    return;
+  }
+  file << restore_token;
+  restore_token_ = restore_token;
+  LOG_INFO("Stored the Wayland screencast restore token");
 }
 
 bool ScreenCapturerWayland::OpenPipeWireRemote() {
@@ -908,6 +1012,12 @@ void ScreenCapturerWayland::ClosePortalSession() {
 
   session_handle_.clear();
   pipewire_node_id_ = 0;
+  {
+    std::lock_guard<std::mutex> lock(display_mutex_);
+    portal_streams_.clear();
+    active_stream_index_ = 0;
+    display_info_list_.clear();
+  }
   UpdateDisplayGeometry(
       logical_width_ > 0 ? logical_width_ : kFallbackWidth,
       logical_height_ > 0 ? logical_height_ : kFallbackHeight);

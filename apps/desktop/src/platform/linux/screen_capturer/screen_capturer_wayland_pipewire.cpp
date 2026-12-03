@@ -343,22 +343,6 @@ CursorBitmapResult ReadCursorBitmap(const spa_meta& metadata,
   return CursorBitmapResult::kImage;
 }
 
-double SnapLikelyFractionalScale(double observed_scale) {
-  static constexpr double kCandidates[] = {
-      1.0, 1.25, 1.3333333333, 1.5, 1.6666666667, 1.75, 2.0, 2.25, 2.5, 3.0};
-  double best = observed_scale;
-  double best_error = std::numeric_limits<double>::max();
-  for (double candidate : kCandidates) {
-    const double error = std::abs(candidate - observed_scale);
-    if (error < best_error) {
-      best = candidate;
-      best_error = error;
-    }
-  }
-
-  return best_error <= 0.08 ? best : observed_scale;
-}
-
 struct PipeWireTargetLookupState {
   const PipeWireDynamicApi* pipewire = nullptr;
   pw_thread_loop* loop = nullptr;
@@ -701,80 +685,31 @@ bool ScreenCapturerWayland::SetupPipeWireStream(bool relaxed_connect,
       }
       self->pipewire_format_ready_.store(true);
 
-      int pointer_width =
+      // The portal reports the stream size in logical pixels and absolute
+      // pointer motion uses the same space. Frame buffers may carry more
+      // physical pixels at fractional scales, so the pointer space must never
+      // be derived from the frame geometry.
+      const int pointer_width =
           self->logical_width_ > 0 ? self->logical_width_ : self->frame_width_;
-      int pointer_height = self->logical_height_ > 0 ? self->logical_height_
-                                                     : self->frame_height_;
-      double observed_scale_x = pointer_width > 0
-                                    ? static_cast<double>(self->frame_width_) /
-                                          static_cast<double>(pointer_width)
-                                    : 1.0;
-      double observed_scale_y = pointer_height > 0
-                                    ? static_cast<double>(self->frame_height_) /
-                                          static_cast<double>(pointer_height)
-                                    : 1.0;
-      double snapped_scale = 1.0;
-      bool derived_pointer_space = false;
-
-      if (!self->portal_has_logical_size_ && self->portal_stream_width_ > 0 &&
-          self->portal_stream_height_ > 0 && self->frame_width_ > 0 &&
-          self->frame_height_ > 0) {
-        const double raw_scale_x =
-            static_cast<double>(self->frame_width_) /
-            static_cast<double>(self->portal_stream_width_);
-        const double raw_scale_y =
-            static_cast<double>(self->frame_height_) /
-            static_cast<double>(self->portal_stream_height_);
-        const double average_scale = (raw_scale_x + raw_scale_y) * 0.5;
-        snapped_scale = SnapLikelyFractionalScale(average_scale);
-
-        const bool scales_are_consistent =
-            std::abs(raw_scale_x - raw_scale_y) <= 0.05;
-        const bool scale_was_snapped =
-            std::abs(snapped_scale - average_scale) <= 0.08;
-        if (scales_are_consistent && scale_was_snapped &&
-            snapped_scale > 1.05) {
-          pointer_width =
-              std::max(1, static_cast<int>(std::floor(
-                              static_cast<double>(self->portal_stream_width_) *
-                                  snapped_scale +
-                              1e-6)));
-          pointer_height =
-              std::max(1, static_cast<int>(std::floor(
-                              static_cast<double>(self->portal_stream_height_) *
-                                  snapped_scale +
-                              1e-6)));
-          observed_scale_x = pointer_width > 0
-                                 ? static_cast<double>(self->frame_width_) /
-                                       static_cast<double>(pointer_width)
-                                 : 1.0;
-          observed_scale_y = pointer_height > 0
-                                 ? static_cast<double>(self->frame_height_) /
-                                       static_cast<double>(pointer_height)
-                                 : 1.0;
-          derived_pointer_space = true;
-        }
-      }
+      const int pointer_height = self->logical_height_ > 0
+                                     ? self->logical_height_
+                                     : self->frame_height_;
+      const double observed_scale_x = pointer_width > 0
+                                          ? static_cast<double>(self->frame_width_) /
+                                                static_cast<double>(pointer_width)
+                                          : 1.0;
+      const double observed_scale_y =
+          pointer_height > 0 ? static_cast<double>(self->frame_height_) /
+                                   static_cast<double>(pointer_height)
+                             : 1.0;
 
       self->UpdateDisplayGeometry(pointer_width, pointer_height);
-      if (derived_pointer_space) {
-        LOG_INFO(
-            "PipeWire video format: {}, {}x{} stride={} (pointer space {}x{}, "
-            "derived from portal stream {}x{} with compositor scale {:.4f}, "
-            "effective scale {:.4f}x{:.4f})",
-            PipeWireFormatName(self->spa_video_format_), self->frame_width_,
-            self->frame_height_, self->frame_stride_, pointer_width,
-            pointer_height, self->portal_stream_width_,
-            self->portal_stream_height_, snapped_scale, observed_scale_x,
-            observed_scale_y);
-      } else {
-        LOG_INFO(
-            "PipeWire video format: {}, {}x{} stride={} (pointer space {}x{}, "
-            "scale {:.4f}x{:.4f})",
-            PipeWireFormatName(self->spa_video_format_), self->frame_width_,
-            self->frame_height_, self->frame_stride_, pointer_width,
-            pointer_height, observed_scale_x, observed_scale_y);
-      }
+      LOG_INFO(
+          "PipeWire video format: {}, {}x{} stride={} (pointer space {}x{}, "
+          "compositor scale {:.4f}x{:.4f})",
+          PipeWireFormatName(self->spa_video_format_), self->frame_width_,
+          self->frame_height_, self->frame_stride_, pointer_width,
+          pointer_height, observed_scale_x, observed_scale_y);
     };
     events.remove_buffer = [](void* userdata, pw_buffer* buffer) {
       auto* self = static_cast<ScreenCapturerWayland*>(userdata);
@@ -1093,7 +1028,8 @@ void ScreenCapturerWayland::DeliverPendingFrame() {
   if (result != 0) return;
 
   if (callback_) {
-    const std::string stream_id = MakeDisplayStreamId(0);
+    const std::string stream_id =
+        MakeDisplayStreamId(active_stream_index_.load());
     callback_(nv12_.data(), static_cast<int>(nv12_.size()), even_width,
               even_height, stream_id.c_str(), nullptr);
   }
@@ -1105,21 +1041,18 @@ void ScreenCapturerWayland::UpdateDisplayGeometry(int width, int height) {
     return;
   }
 
-  void* stream_handle =
-      reinterpret_cast<void*>(static_cast<uintptr_t>(pipewire_node_id_));
-
-  if (display_info_list_.empty()) {
+  std::lock_guard<std::mutex> lock(display_mutex_);
+  const int index = active_stream_index_.load();
+  if (index < 0 || index >= static_cast<int>(display_info_list_.size())) {
+    display_info_list_.clear();
     display_info_list_.push_back(
-        DisplayInfo(stream_handle, display_name_, true, 0, 0, width, height));
+        DisplayInfo(display_name_, 0, 0, width, height));
     return;
   }
 
-  auto& display = display_info_list_[0];
-  display.handle = stream_handle;
-  display.left = 0;
-  display.top = 0;
-  display.right = width;
-  display.bottom = height;
+  DisplayInfo& display = display_info_list_[index];
+  display.right = display.left + width;
+  display.bottom = display.top + height;
   display.width = width;
   display.height = height;
 }

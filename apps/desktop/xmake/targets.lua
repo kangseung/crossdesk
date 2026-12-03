@@ -450,7 +450,8 @@ function setup_targets()
                 add_files("apps/desktop/src/platform/linux/screen_capturer/screen_capturer_wayland_pipewire.cpp")
             end
             add_includedirs("apps/desktop/src/platform/linux/screen_capturer",
-                "apps/desktop/src/platform/linux/common")
+                "apps/desktop/src/platform/linux/common",
+                "apps/desktop/src")
         end
 
     if is_os("linux") then

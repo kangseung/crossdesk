@@ -769,11 +769,6 @@ void SessionDeviceManager::UpdateInteractions(bool window_shortcut_in_progress) 
                              capture_needed || owner_.screen_capturer_is_started_, capture_rate);
   }
 #endif
-#if defined(__linux__) && !defined(__OHOS__)
-  // Preserve a running Wayland portal across reconnects.
-  capture_needed = capture_needed || (owner_.screen_capturer_is_started_ &&
-      static_cast<ScreenCapturerLinux*>(screen_capturer_)->UsesWaylandPortal());
-#endif
   if (screen_capturer_ && capture_needed) {
     capture_frame_rate_.store(capture_rate, std::memory_order_relaxed);
     screen_capturer_->SetCaptureFrameRate(capture_rate);

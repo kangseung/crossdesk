@@ -8,6 +8,7 @@
 #define _SCREEN_CAPTURER_WAYLAND_H_
 
 struct DBusConnection;
+struct DBusMessageIter;
 struct pw_context;
 struct pw_core;
 struct pw_buffer;
@@ -19,6 +20,7 @@ struct pw_thread_loop;
 #include <chrono>
 #include <cstdint>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <thread>
 #include <vector>
@@ -60,9 +62,13 @@ class ScreenCapturerWayland : public ScreenCapturer {
   bool SelectPortalSource();
   bool GetAvailableCursorModes(uint32_t* modes) const;
   bool StartPortalSession();
+  bool ParsePortalStreams(DBusMessageIter* streams);
+  bool SelectActiveStream(int index);
   bool EnsurePipeWireRuntimeAvailable() const;
   bool OpenPipeWireRemote();
   bool SetupPipeWireStream(bool relaxed_connect, PipeWireConnectMode mode);
+  std::string LoadPortalRestoreToken() const;
+  void SavePortalRestoreToken(const std::string& restore_token);
 
   void Run();
   void CleanupPipeWire();
@@ -76,10 +82,21 @@ class ScreenCapturerWayland : public ScreenCapturer {
   static constexpr int kFallbackWidth = 1920;
   static constexpr int kFallbackHeight = 1080;
 
+  // One portal screencast stream per selected monitor. The portal reports the
+  // stream size in logical pixels, which is also the absolute pointer space.
+  struct PortalStreamInfo {
+    uint32_t node_id = 0;
+    int width = 0;
+    int height = 0;
+  };
+
   std::thread thread_;
   std::atomic<bool> running_{false};
   std::atomic<bool> paused_{false};
   std::atomic<int> monitor_index_{0};
+  std::atomic<int> active_stream_index_{0};
+  std::atomic<int> pending_switch_{-1};
+  mutable std::mutex display_mutex_;
   std::atomic<bool> pipewire_format_ready_{false};
   std::atomic<int64_t> pipewire_stream_start_ms_{0};
   std::atomic<int64_t> pipewire_last_frame_ms_{0};
@@ -88,6 +105,8 @@ class ScreenCapturerWayland : public ScreenCapturer {
   std::atomic<int> fps_{60};
   cb_desktop_data callback_ = nullptr;
   std::vector<DisplayInfo> display_info_list_;
+  std::vector<PortalStreamInfo> portal_streams_;
+  std::string restore_token_;
 
   DBusConnection* dbus_connection_ = nullptr;
   std::string session_handle_;
@@ -113,13 +132,10 @@ class ScreenCapturerWayland : public ScreenCapturer {
   bool cursor_metadata_enabled_ = false;
   bool cursor_metadata_seen_ = false;
   uint32_t cursor_metadata_missing_buffers_ = 0;
-  bool portal_has_logical_size_ = false;
   uint32_t spa_video_format_ = 0;
   int frame_width_ = 0;
   int frame_height_ = 0;
   int frame_stride_ = 0;
-  int portal_stream_width_ = 0;
-  int portal_stream_height_ = 0;
   int logical_width_ = 0;
   int logical_height_ = 0;
   std::unique_ptr<LinuxCursorThemeMatcher> cursor_theme_matcher_;

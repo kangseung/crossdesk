@@ -538,6 +538,15 @@ void ScreenCapturerLinux::UpdateAliasesFromBackend(ScreenCapturer* backend, bool
   const auto displays = backend->GetDisplayInfoList();
   std::lock_guard lock(alias_mutex_);
   if (canonical_displays_.empty()) canonical_displays_ = displays;
+  if (UsesWaylandPortal() && canonical_displays_.size() < displays.size()) {
+    // A single portal consent covers every monitor, so the portal backend can
+    // report more displays than the idle snapshot it was created with.
+    for (size_t slot = canonical_displays_.size(); slot < displays.size();
+         ++slot) {
+      canonical_displays_.push_back(
+          DisplayInfo(displays[slot].name, 0, 0, 0, 0));
+    }
+  }
   stream_id_alias_.clear();
   backend_indices_.assign(canonical_displays_.size(), -1);
 

@@ -933,7 +933,15 @@ int PlatformMouseController::SendWaylandMouseCommand(const Mouse& mouse, int dis
                   display_index);
         return -2;
       }
-      if (wayland_absolute_stream_id_ == 0) {
+      // Every selected monitor has its own portal stream. Prefer the stream of
+      // the display being controlled so switching displays also retargets the
+      // absolute pointer.
+      const uint32_t display_stream_id = static_cast<uint32_t>(
+          reinterpret_cast<uintptr_t>(display_info_list_[display_index].handle));
+      const uint32_t absolute_stream_id =
+          display_stream_id != 0 ? display_stream_id
+                                 : wayland_absolute_stream_id_;
+      if (absolute_stream_id == 0) {
         if (!wayland_absolute_disabled_logged_) {
           wayland_absolute_disabled_logged_ = true;
           LOG_ERROR(
@@ -969,7 +977,7 @@ int PlatformMouseController::SendWaylandMouseCommand(const Mouse& mouse, int dis
         return 0;
       }
 
-      const uint32_t stream = wayland_absolute_stream_id_;
+      const uint32_t stream = absolute_stream_id;
       const int portal_width =
           wayland_portal_space_width_ > 0 ? wayland_portal_space_width_ : width;
       const int portal_height = wayland_portal_space_height_ > 0
@@ -1129,10 +1137,15 @@ bool PlatformMouseController::NotifyWaylandPointerMotion(double dx, double dy) {
 bool PlatformMouseController::InjectWaylandTouch(const std::vector<TouchContact>& frame,
                                                 const DisplayInfo& display) {
 #if defined(CROSSDESK_HAS_WAYLAND_CAPTURER) && CROSSDESK_HAS_WAYLAND_CAPTURER
+  const uint32_t display_stream_id =
+      static_cast<uint32_t>(reinterpret_cast<uintptr_t>(display.handle));
+  const uint32_t stream_id =
+      display_stream_id != 0 ? display_stream_id : wayland_absolute_stream_id_;
   if (!wayland_touch_granted_ || !using_shared_wayland_session_ ||
-      reinterpret_cast<uintptr_t>(display.handle) != wayland_absolute_stream_id_) return false;
-  const int width = wayland_portal_space_width_ > 0 ? wayland_portal_space_width_ : display.width;
-  const int height = wayland_portal_space_height_ > 0 ? wayland_portal_space_height_ : display.height;
+      stream_id == 0) return false;
+  const int width = display.width > 0 ? display.width : wayland_portal_space_width_;
+  const int height = display.height > 0 ? display.height : wayland_portal_space_height_;
+  if (width <= 1 || height <= 1) return false;
   for (const auto& p : frame) {
     if (p.phase == TouchPhase::stationary) continue;
     const uint32_t slot = p.id, bit = 1u << slot;
@@ -1144,7 +1157,7 @@ bool PlatformMouseController::InjectWaylandTouch(const std::vector<TouchContact>
       const char* session = wayland_session_handle_.c_str();
       dbus_message_iter_append_basic(iter, DBUS_TYPE_OBJECT_PATH, &session);
       AppendEmptyOptionsDict(iter);
-      if (!ending) dbus_message_iter_append_basic(iter, DBUS_TYPE_UINT32, &wayland_absolute_stream_id_);
+      if (!ending) dbus_message_iter_append_basic(iter, DBUS_TYPE_UINT32, &stream_id);
       dbus_message_iter_append_basic(iter, DBUS_TYPE_UINT32, &slot);
       if (!ending) {
         const double x = p.x * (width - 1);

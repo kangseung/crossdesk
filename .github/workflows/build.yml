@@ -11,6 +11,9 @@ on:
       - "!android-v*"
       - "!cli-v*"
       - "!mcp-v*"
+      # Version tags are published by release.yml, which builds only Linux
+      # packages and the Android APK and needs no desktop signing secrets.
+      - "!v*"
   workflow_dispatch:
     inputs:
       desktop_version:

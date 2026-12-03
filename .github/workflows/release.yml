@@ -1,11 +1,12 @@
-name: Release Linux packages and Android APK
+name: Release desktop and Android packages
 
-# Fork release path: a version tag builds the Linux packages and the arm64 APK
-# and publishes them together with the workflow token, so publishing does not
-# depend on the desktop signing secrets or on the macOS and iOS builds. The APK
-# is signed with the repository Android key, so it installs over an older build.
-# Extend the Linux matrix with an ubuntu-24.04-arm entry to publish arm64
-# packages as well.
+# Fork release path: a version tag builds the Linux packages, the Windows
+# installer, the Windows portable build and the arm64 APK, and publishes them
+# together with the workflow token, so publishing does not depend on the desktop
+# signing secrets or on the macOS and iOS builds. The APK is signed with the
+# repository Android key, so it installs over an older build; the Windows
+# installer is unsigned. Extend the Linux matrix with an ubuntu-24.04-arm entry
+# to publish arm64 packages as well.
 
 on:
   push:
@@ -180,6 +181,149 @@ jobs:
           path: linux-artifacts/*.deb
           if-no-files-found: error
 
+  windows:
+    name: Build Windows installer
+    needs: version
+    runs-on: windows-2022
+    env:
+      VERSION_NUM: ${{ needs.version.outputs.version }}
+      XMAKE_GLOBALDIR: D:\xmake_global
+    steps:
+      - name: Cache xmake dependencies
+        uses: actions/cache@v5
+        with:
+          path: D:\xmake_global\.xmake\packages
+          key: "${{ runner.os }}-xmake-deps-intel-${{ github.run_id }}"
+          restore-keys: |
+            ${{ runner.os }}-xmake-deps-intel-
+
+      - name: Checkout code
+        uses: actions/checkout@v5
+        with:
+          submodules: recursive
+
+      - name: Ensure minimum Xmake version
+        uses: ./.github/actions/ensure-xmake
+        with:
+          minimum-version: ${{ env.XMAKE_MIN_VERSION }}
+          cache-key: windows-2022-x64
+
+      - name: Prepare CUDA dependencies
+        working-directory: ${{ runner.temp }}
+        run: |
+          xmake repo -u
+          xmake create cuda
+          Push-Location cuda
+          xmake g --theme=plain
+          $cudaPath = ""
+          $packagesPath = "D:\xmake_global\.xmake\packages"
+
+          if (Test-Path $packagesPath) {
+              Write-Host "Packages directory exists: $packagesPath"
+              try {
+                  $info = xmake require --info "cuda 12.6.3" 2>$null
+                  if ($null -ne $info -and $info -ne "") {
+                      $cudaPath = (($info | Select-String installdir).ToString() -replace '.*installdir:\s*','').Trim()
+                  }
+              } catch {}
+          } else {
+              Write-Host "Packages directory not found: $packagesPath"
+              Write-Host "Installing CUDA package..."
+              xmake require -vy "cuda 12.6.3"
+              $info = xmake require --info "cuda 12.6.3"
+              $cudaPath = (($info | Select-String installdir).ToString() -replace '.*installdir:\s*','').Trim()
+          }
+
+          echo "CUDA_PATH=$cudaPath" >> $env:GITHUB_ENV
+          Write-Host "Resolved CUDA_PATH = $cudaPath"
+          Pop-Location
+
+      - name: Download INetC plugin
+        shell: powershell
+        run: |
+          $url = "https://github.com/DigitalMediaServer/NSIS-INetC-plugin/releases/download/v1.0.5.7/InetC.zip"
+          $out = "$env:RUNNER_TEMP\InetC.zip"
+          Invoke-WebRequest -Uri $url -OutFile $out
+          Expand-Archive $out -DestinationPath "$env:RUNNER_TEMP\InetC" -Force
+
+          $source = "$env:RUNNER_TEMP\InetC\x86-unicode\INetC.dll"
+          $target = "C:\Program Files (x86)\NSIS\Plugins\x86-unicode\INetC.dll"
+
+          Write-Host "Copying $source to $target"
+          Copy-Item $source $target -Force
+
+      - name: Copy nsProcess plugin to NSIS folder
+        run: |
+          $nsisPluginDir = "C:\Program Files (x86)\NSIS\Plugins\x86-unicode"
+          copy "${{ github.workspace }}\apps\desktop\scripts\windows\nsProcess.dll" $nsisPluginDir
+
+      - name: Build CrossDesk
+        run: |
+          xmake f --CROSSDESK_VERSION=${{ env.VERSION_NUM }} --USE_CUDA=true -y
+          xmake b -vy crossdesk
+
+      - name: Package
+        shell: pwsh
+        run: |
+          & "${{ github.workspace }}\apps\desktop\scripts\windows\pkg_x64.ps1" $env:VERSION_NUM
+
+      - name: Build Portable CrossDesk
+        run: |
+          xmake f --CROSSDESK_VERSION=${{ env.VERSION_NUM }} --USE_CUDA=true --CROSSDESK_PORTABLE=true -y
+          xmake b -vy crossdesk
+
+      - name: Package Portable
+        shell: pwsh
+        run: |
+          $buildDir = "${{ github.workspace }}\build\windows\x64\release"
+          $portableDir = "${{ github.workspace }}\portable"
+          New-Item -ItemType Directory -Force -Path $portableDir
+
+          $portableFiles = @(
+            @("crossdesk.exe", "CrossDesk.exe"),
+            @("crossdesk_service.exe", "crossdesk_service.exe"),
+            @("crossdesk_session_helper.exe", "crossdesk_session_helper.exe"),
+            @("crossdesk_privacy_cursor_helper.exe", "crossdesk_privacy_cursor_helper.exe"),
+            @("crossdesk_privacy_window.dll", "crossdesk_privacy_window.dll"),
+            @("slint_cpp.dll", "slint_cpp.dll")
+          )
+
+          foreach ($file in $portableFiles) {
+            $source = Join-Path $buildDir $file[0]
+            $destination = Join-Path $portableDir $file[1]
+            if (!(Test-Path $source)) {
+              throw "Missing portable package file: $source"
+            }
+            Copy-Item $source $destination -Force
+          }
+
+          Copy-Item (Join-Path $buildDir "*.dll") $portableDir -Force
+
+          # Bundled Amyuni usbmmidd_v2 virtual display driver (headless hosts)
+          $driverDir = Join-Path $buildDir "usbmmidd_v2"
+          if (!(Test-Path (Join-Path $driverDir "deviceinstaller64.exe"))) {
+            throw "Missing bundled usbmmidd_v2 driver package: $driverDir"
+          }
+          Copy-Item $driverDir (Join-Path $portableDir "usbmmidd_v2") -Recurse -Force
+
+          foreach ($file in $portableFiles) {
+            $packagedFile = Join-Path $portableDir $file[1]
+            if (!(Test-Path $packagedFile)) {
+              throw "Portable package is missing: $packagedFile"
+            }
+          }
+
+          Compress-Archive -Path "$portableDir\*" -DestinationPath "${{ github.workspace }}\crossdesk-win-x64-portable-${{ env.VERSION_NUM }}.zip"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: crossdesk-win-x64-${{ env.VERSION_NUM }}
+          path: |
+            ${{ github.workspace }}/apps/desktop/scripts/windows/crossdesk-win-x64-${{ env.VERSION_NUM }}.exe
+            ${{ github.workspace }}/crossdesk-win-x64-portable-${{ env.VERSION_NUM }}.zip
+          if-no-files-found: error
+
   android:
     name: Build Android APK
     uses: ./.github/workflows/build-android.yml
@@ -200,7 +344,7 @@ jobs:
 
   release:
     name: Publish GitHub release
-    needs: [version, linux, android, android-sign]
+    needs: [version, linux, windows, android, android-sign]
     # Tags are formal releases; a manual run only publishes when asked to.
     if: github.event_name == 'push' || inputs.publish
     runs-on: ubuntu-24.04
@@ -211,6 +355,13 @@ jobs:
           path: artifacts
           merge-multiple: true
           pattern: crossdesk-linux-*
+
+      - name: Download Windows packages
+        uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+          merge-multiple: true
+          pattern: crossdesk-win-*
 
       - name: Download signed APK
         uses: actions/download-artifact@v8
@@ -229,9 +380,12 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
           files: |
             artifacts/*.deb
+            artifacts/*.exe
+            artifacts/*.zip
             artifacts/*.apk
           body: |
-            Linux packages and the signed arm64 APK built from ${{ github.sha }}.
+            Linux packages, the Windows installer and portable build, and the
+            signed arm64 APK built from ${{ github.sha }}.
 
             Install the DEB over an older package to replace it: the previous
             instance is stopped and the new build is started again, so no reboot

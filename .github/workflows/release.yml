@@ -1,9 +1,11 @@
-name: Release Linux packages
+name: Release Linux packages and Android APK
 
-# Fork release path: a version tag builds the Linux packages and publishes them
-# with the workflow token, so publishing does not depend on the upstream
-# signing secrets or on the macOS, iOS and Android builds. Extend the matrix
-# with an ubuntu-24.04-arm entry to publish arm64 packages as well.
+# Fork release path: a version tag builds the Linux packages and the arm64 APK
+# and publishes them together with the workflow token, so publishing does not
+# depend on the desktop signing secrets or on the macOS and iOS builds. The APK
+# is signed with the repository Android key, so it installs over an older build.
+# Extend the Linux matrix with an ubuntu-24.04-arm entry to publish arm64
+# packages as well.
 
 on:
   push:
@@ -67,7 +69,7 @@ jobs:
           echo "version=${VERSION_NUM}" >> "$GITHUB_OUTPUT"
           echo "Package version: ${VERSION_NUM}"
 
-  build:
+  linux:
     name: Build Linux package (${{ matrix.arch }})
     needs: version
     runs-on: ${{ matrix.runner }}
@@ -178,30 +180,60 @@ jobs:
           path: linux-artifacts/*.deb
           if-no-files-found: error
 
+  android:
+    name: Build Android APK
+    uses: ./.github/workflows/build-android.yml
+    permissions:
+      contents: read
+
+  android-sign:
+    name: Sign Android APK
+    needs: android
+    uses: ./.github/workflows/sign-android.yml
+    with:
+      version: ${{ needs.android.outputs.version }}
+    secrets:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+
   release:
-    name: Publish Linux packages
-    needs: [version, build]
+    name: Publish GitHub release
+    needs: [version, linux, android, android-sign]
     # Tags are formal releases; a manual run only publishes when asked to.
     if: github.event_name == 'push' || inputs.publish
     runs-on: ubuntu-24.04
     steps:
-      - name: Download packaged artifacts
+      - name: Download Linux packages
         uses: actions/download-artifact@v8
         with:
           path: artifacts
           merge-multiple: true
+          pattern: crossdesk-linux-*
+
+      - name: Download signed APK
+        uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+          merge-multiple: true
+          name: crossdesk-android-arm64-${{ needs.android.outputs.version }}
 
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_name }}
+          tag_name: ${{ inputs.version || github.ref_name }}
           name: Release ${{ needs.version.outputs.version }}
           draft: false
           prerelease: false
           token: ${{ secrets.GITHUB_TOKEN }}
-          files: artifacts/*.deb
+          files: |
+            artifacts/*.deb
+            artifacts/*.apk
           body: |
-            Linux packages built from ${{ github.sha }}.
+            Linux packages and the signed arm64 APK built from ${{ github.sha }}.
 
-            Install over an older package to replace it: the previous instance is
-            stopped and the new build is started again, so no reboot is required.
+            Install the DEB over an older package to replace it: the previous
+            instance is stopped and the new build is started again, so no reboot
+            is required. The APK is signed with the repository key, so it
+            installs over an older build as well.

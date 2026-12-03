@@ -1223,7 +1223,10 @@ bool PlatformMouseController::NotifyWaylandPointerAxisDiscrete(uint32_t axis,
       "NotifyPointerAxisDiscrete", [&](DBusMessageIter* iter) {
         const char* session_handle = wayland_session_handle_.c_str();
         uint32_t axis_id = axis;
-        int32_t discrete_steps = steps;
+        // Remote actions carry positive = up/left, like Win32 and X11. The
+        // portal forwards steps as wl_pointer.axis_discrete, where positive
+        // means down/right, so the sign has to flip on the way in.
+        int32_t discrete_steps = -steps;
         dbus_message_iter_append_basic(iter, DBUS_TYPE_OBJECT_PATH,
                                        &session_handle);
         AppendEmptyOptionsDict(iter);

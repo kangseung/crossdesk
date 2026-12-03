@@ -33,7 +33,7 @@ bool UpdateChecker::Poll(TimePoint now) {
     return false;
   }
   if (!pending_.valid()) {
-    if (now >= next_check_) {
+    if (automatic_ && now >= next_check_) {
       RequestCheck(now);
     }
     return false;

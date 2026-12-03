@@ -1430,6 +1430,7 @@ int GuiApplication::Run(bool login_launch) {
 #endif
   InitializeModules();
   update_checker_ = std::make_unique<UpdateChecker>(CROSSDESK_VERSION);
+  update_checker_->SetAutomaticChecks(config_center_->IsCheckUpdates());
 #if CROSSDESK_HAS_UPDATER
   updater_ = std::make_unique<updater::Controller>(path_manager_->GetCachePath());
 #endif
@@ -4476,7 +4477,8 @@ void GuiApplication::SyncStreamWindow(StreamView& view) {
     std::lock_guard lock(props->remote_version_mutex_);
     remote_platform = props->remote_platform_;
     // Wait for host_info: a version still in transit is not a legacy peer.
-    if (props->remote_host_info_received_ && !props->remote_update_dismissed_) {
+    if (props->remote_host_info_received_ && !props->remote_update_dismissed_ &&
+        config_center_->IsCheckUpdates()) {
       remote_update_available = props->remote_app_version_.empty() ||
           (update_checker_->latest() &&
            AvailableAppUpdate(props->remote_app_version_,

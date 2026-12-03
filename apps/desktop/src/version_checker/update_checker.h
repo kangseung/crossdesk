@@ -34,6 +34,8 @@ class UpdateChecker {
 
   // Manual requests bypass the schedule, but share an already running check.
   bool RequestCheck(TimePoint now = Clock::now());
+  // Scheduled checks are optional; manual requests keep working.
+  void SetAutomaticChecks(bool enabled) { automatic_ = enabled; }
   // Starts due checks and consumes ready results without blocking. Returns true
   // when a result was consumed; failure leaves the last successful info intact.
   bool Poll(TimePoint now = Clock::now());
@@ -54,6 +56,7 @@ class UpdateChecker {
   Status status_ = Status::Idle;
   unsigned int failures_ = 0;
   bool update_available_ = false;
+  bool automatic_ = true;
   bool stopped_ = false;
 };
 

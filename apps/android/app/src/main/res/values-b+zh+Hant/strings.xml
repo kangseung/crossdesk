@@ -441,4 +441,9 @@
     <string name="text_67fd1a79584af52f" formatted="false">"工作階段設定"</string>
     <string name="text_d0b0efe140f0cc9b" formatted="false">"全域預設設定"</string>
     <string name="text_4feba0a7897ea788" formatted="false">"使用裝置專屬設定"</string>
+    <string name="text_9edbad8f4708bea4" formatted="false">"匯入伺服器憑證"</string>
+    <string name="text_f62f58be54a10962" formatted="false">"已匯入"</string>
+    <string name="text_f12b8d5f03222a99" formatted="false">"憑證檔無效，未匯入"</string>
+    <string name="text_9529bd488a0d47cd" formatted="false">"憑證已匯入，正在重新連線"</string>
+    <string name="text_dfcb4b8a1f4e077d" formatted="false">"憑證儲存失敗"</string>
 </resources>

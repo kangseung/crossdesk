@@ -447,6 +447,11 @@ final class LocalizationKeys {
         IDS.put("会话设置", R.string.text_67fd1a79584af52f);
         IDS.put("全局默认设置", R.string.text_d0b0efe140f0cc9b);
         IDS.put("使用设备专属设置", R.string.text_4feba0a7897ea788);
+        IDS.put("导入服务器证书", R.string.text_9edbad8f4708bea4);
+        IDS.put("已导入", R.string.text_f62f58be54a10962);
+        IDS.put("证书文件无效，未导入", R.string.text_f12b8d5f03222a99);
+        IDS.put("证书已导入，正在重新连接", R.string.text_9529bd488a0d47cd);
+        IDS.put("证书保存失败", R.string.text_dfcb4b8a1f4e077d);
     }
     private LocalizationKeys() {}
 }

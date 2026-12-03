@@ -104,7 +104,7 @@ public final class MainActivity extends Activity implements NativeSession.Listen
     private JSONArray displays=new JSONArray();
     private boolean muted,ready,rememberPassword;
     private boolean remoteServiceAvailable;
-    private static final int PICK_FILE=41,SAVE_FILE=42;
+    private static final int PICK_FILE=41,SAVE_FILE=42,PICK_CERT=43;
     private NativeSession documentSession;
     private java.io.File receivedFile,documentToSave;
     private final Runnable documentTimeout=()->{if(documentSession!=null&&!foreground)end(L10n.tr("文件选择已超时，会话已结束"));};
@@ -773,6 +773,7 @@ public final class MainActivity extends Activity implements NativeSession.Listen
         ui.gap(content, 12);
         LinearLayout server=section(content,"",MobileUi.SETTINGS_CARD_RADIUS);LinearLayout fields=column();fields.setVisibility(View.GONE);boolean custom=!host.equals("222.71.216.122")||port!=9099;
         link(server,L10n.tr("服务器"),custom?L10n.tr("自定义"):L10n.tr("默认"),()->fields.setVisibility(fields.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE));server.addView(fields);
+        link(server,L10n.tr("导入服务器证书"),new java.io.File(getFilesDir(),NativeSession.IMPORTED_CA_FILE).isFile()?L10n.tr("已导入"):"",this::importCertificate);
         LinearLayout toggleRow=row();toggleRow.setPadding(dp(16),dp(8),dp(16),dp(8));toggleRow.addView(text(L10n.tr("使用自定义服务器"),16,false),new LinearLayout.LayoutParams(0,-2,1));Switch toggle=new Switch(this);toggle.setContentDescription(L10n.tr("使用自定义服务器"));toggle.setChecked(custom);toggleRow.addView(toggle);fields.addView(toggleRow);
         LinearLayout inputs=column();inputs.setPadding(dp(12),0,dp(12),dp(12));EditText address=field(L10n.tr("服务器地址"),InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_URI),number=field(L10n.tr("服务器端口"),InputType.TYPE_CLASS_NUMBER);address.setText(custom?host:"");number.setText(custom?String.valueOf(port):"");inputs.addView(address,ui.size(-1,48));ui.gap(inputs,8);inputs.addView(number,ui.size(-1,48));ui.gap(inputs,8);
         inputs.addView(ui.action(L10n.tr("完成"),BLUE,()->{if(saveServer(address,number)){hideKeyboard();settings();}}));fields.addView(inputs);inputs.setVisibility(custom?View.VISIBLE:View.GONE);
@@ -950,6 +951,21 @@ public final class MainActivity extends Activity implements NativeSession.Listen
         documentToSave=receivedFile;
         openDocument(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE,receivedFile.getName()),SAVE_FILE);
     }
+    private void importCertificate(){
+        try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),PICK_CERT);}
+        catch(android.content.ActivityNotFoundException error){controlFeedback(L10n.tr("此设备没有可用的文件选择器"));}
+    }
+    private void storeCertificate(android.net.Uri source){
+        String pem;
+        try(java.io.InputStream input=getContentResolver().openInputStream(source)){
+            java.security.cert.Certificate certificate=java.security.cert.CertificateFactory.getInstance("X.509").generateCertificate(input);
+            pem="-----BEGIN CERTIFICATE-----\n"+android.util.Base64.encodeToString(certificate.getEncoded(),android.util.Base64.NO_WRAP)+"\n-----END CERTIFICATE-----\n";
+        }catch(Exception error){controlFeedback(L10n.tr("证书文件无效，未导入"));return;}
+        try{java.nio.file.Files.write(new java.io.File(getFilesDir(),NativeSession.IMPORTED_CA_FILE).toPath(),pem.getBytes(java.nio.charset.StandardCharsets.US_ASCII));}
+        catch(Exception error){controlFeedback(L10n.tr("证书保存失败"));return;}
+        controlFeedback(L10n.tr("证书已导入，正在重新连接"));
+        stopSignaling();ensureSignaling();
+    }
     private void openDocument(Intent intent,int request){
         if(documentSession!=null)return;
         documentSession=session;releaseKeys();
@@ -959,6 +975,7 @@ public final class MainActivity extends Activity implements NativeSession.Listen
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==PICK_CERT){android.net.Uri source=result==RESULT_OK&&data!=null?data.getData():null;if(source!=null)storeCertificate(source);return;}
         if(request!=PICK_FILE&&request!=SAVE_FILE)return;
         NativeSession source=documentSession;java.io.File saved=documentToSave;
         documentSession=null;documentToSave=null;mainHandler.removeCallbacks(documentTimeout);

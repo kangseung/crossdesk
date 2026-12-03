@@ -441,4 +441,9 @@
     <string name="text_67fd1a79584af52f" formatted="false">"세션 설정"</string>
     <string name="text_d0b0efe140f0cc9b" formatted="false">"공통 기본 설정"</string>
     <string name="text_4feba0a7897ea788" formatted="false">"이 기기 전용 설정 사용"</string>
+    <string name="text_9edbad8f4708bea4" formatted="false">"서버 인증서 가져오기"</string>
+    <string name="text_f62f58be54a10962" formatted="false">"가져옴"</string>
+    <string name="text_f12b8d5f03222a99" formatted="false">"인증서 파일이 올바르지 않아 가져오지 않았습니다"</string>
+    <string name="text_9529bd488a0d47cd" formatted="false">"인증서를 가져왔습니다. 다시 연결하는 중"</string>
+    <string name="text_dfcb4b8a1f4e077d" formatted="false">"인증서를 저장하지 못했습니다"</string>
 </resources>

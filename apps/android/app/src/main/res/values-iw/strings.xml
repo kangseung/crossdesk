@@ -441,4 +441,9 @@
     <string name="text_67fd1a79584af52f" formatted="false">"הגדרות הפעלה"</string>
     <string name="text_d0b0efe140f0cc9b" formatted="false">"ברירות מחדל כלליות"</string>
     <string name="text_4feba0a7897ea788" formatted="false">"שימוש בהגדרות ייחודיות למכשיר"</string>
+    <string name="text_9edbad8f4708bea4" formatted="false">"ייבוא תעודת שרת"</string>
+    <string name="text_f62f58be54a10962" formatted="false">"יובא"</string>
+    <string name="text_f12b8d5f03222a99" formatted="false">"קובץ תעודה לא חוקי, לא יובא דבר"</string>
+    <string name="text_9529bd488a0d47cd" formatted="false">"התעודה יובאה, מתחבר מחדש"</string>
+    <string name="text_dfcb4b8a1f4e077d" formatted="false">"שמירת התעודה נכשלה"</string>
 </resources>

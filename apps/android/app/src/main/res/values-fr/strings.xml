@@ -441,4 +441,9 @@
     <string name="text_67fd1a79584af52f" formatted="false">"Paramètres de session"</string>
     <string name="text_d0b0efe140f0cc9b" formatted="false">"Réglages par défaut globaux"</string>
     <string name="text_4feba0a7897ea788" formatted="false">"Utiliser les réglages propres à cet appareil"</string>
+    <string name="text_9edbad8f4708bea4" formatted="false">"Importer le certificat du serveur"</string>
+    <string name="text_f62f58be54a10962" formatted="false">"Importé"</string>
+    <string name="text_f12b8d5f03222a99" formatted="false">"Fichier de certificat invalide, rien n\'a été importé"</string>
+    <string name="text_9529bd488a0d47cd" formatted="false">"Certificat importé, reconnexion en cours"</string>
+    <string name="text_dfcb4b8a1f4e077d" formatted="false">"Impossible d\'enregistrer le certificat"</string>
 </resources>

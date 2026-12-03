@@ -15399,6 +15399,76 @@
       "pt-BR": "Não foi possível silenciar o áudio local. Verifique o dispositivo de saída e a permissão para gravar o áudio do sistema.",
       "tr": "Yerel ses kapatılamadı. Çıkış aygıtını ve sistem sesini kaydetme iznini kontrol edin.",
       "he": "לא ניתן להשתיק את הפלט המקומי. יש לבדוק את התקן הפלט ואת ההרשאה להקלטת שמע המערכת."
+    },
+    "导入服务器证书": {
+      "zh-Hans": "导入服务器证书",
+      "en": "Import server certificate",
+      "ru": "Импорт сертификата сервера",
+      "zh-Hant": "匯入伺服器憑證",
+      "ja": "サーバー証明書をインポート",
+      "ko": "서버 인증서 가져오기",
+      "de": "Serverzertifikat importieren",
+      "fr": "Importer le certificat du serveur",
+      "es": "Importar certificado del servidor",
+      "pt-BR": "Importar certificado do servidor",
+      "tr": "Sunucu sertifikasını içe aktar",
+      "he": "ייבוא תעודת שרת"
+    },
+    "已导入": {
+      "zh-Hans": "已导入",
+      "en": "Imported",
+      "ru": "Импортирован",
+      "zh-Hant": "已匯入",
+      "ja": "インポート済み",
+      "ko": "가져옴",
+      "de": "Importiert",
+      "fr": "Importé",
+      "es": "Importado",
+      "pt-BR": "Importado",
+      "tr": "İçe aktarıldı",
+      "he": "יובא"
+    },
+    "证书文件无效，未导入": {
+      "zh-Hans": "证书文件无效，未导入",
+      "en": "Invalid certificate file, nothing imported",
+      "ru": "Недействительный файл сертификата, импорт отменён",
+      "zh-Hant": "憑證檔無效，未匯入",
+      "ja": "証明書ファイルが無効です。インポートしませんでした",
+      "ko": "인증서 파일이 올바르지 않아 가져오지 않았습니다",
+      "de": "Ungültige Zertifikatsdatei, nichts importiert",
+      "fr": "Fichier de certificat invalide, rien n'a été importé",
+      "es": "Archivo de certificado no válido, no se importó nada",
+      "pt-BR": "Arquivo de certificado inválido, nada foi importado",
+      "tr": "Sertifika dosyası geçersiz, içe aktarılmadı",
+      "he": "קובץ תעודה לא חוקי, לא יובא דבר"
+    },
+    "证书已导入，正在重新连接": {
+      "zh-Hans": "证书已导入，正在重新连接",
+      "en": "Certificate imported, reconnecting",
+      "ru": "Сертификат импортирован, переподключение",
+      "zh-Hant": "憑證已匯入，正在重新連線",
+      "ja": "証明書をインポートしました。再接続中",
+      "ko": "인증서를 가져왔습니다. 다시 연결하는 중",
+      "de": "Zertifikat importiert, Verbindung wird neu aufgebaut",
+      "fr": "Certificat importé, reconnexion en cours",
+      "es": "Certificado importado, reconectando",
+      "pt-BR": "Certificado importado, reconectando",
+      "tr": "Sertifika içe aktarıldı, yeniden bağlanılıyor",
+      "he": "התעודה יובאה, מתחבר מחדש"
+    },
+    "证书保存失败": {
+      "zh-Hans": "证书保存失败",
+      "en": "Failed to save the certificate",
+      "ru": "Не удалось сохранить сертификат",
+      "zh-Hant": "憑證儲存失敗",
+      "ja": "証明書を保存できませんでした",
+      "ko": "인증서를 저장하지 못했습니다",
+      "de": "Zertifikat konnte nicht gespeichert werden",
+      "fr": "Impossible d'enregistrer le certificat",
+      "es": "No se pudo guardar el certificado",
+      "pt-BR": "Não foi possível salvar o certificado",
+      "tr": "Sertifika kaydedilemedi",
+      "he": "שמירת התעודה נכשלה"
     }
   },
   "desktop": {
@@ -17084,7 +17154,12 @@
       "偏好模式",
       "会话设置",
       "全局默认设置",
-      "使用设备专属设置"
+      "使用设备专属设置",
+      "导入服务器证书",
+      "已导入",
+      "证书文件无效，未导入",
+      "证书已导入，正在重新连接",
+      "证书保存失败"
     ],
     "ios": [
       "%1$@ 传输失败",

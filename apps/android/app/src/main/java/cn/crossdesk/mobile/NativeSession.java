@@ -20,6 +20,8 @@ import javax.net.ssl.X509TrustManager;
 
 final class NativeSession implements AutoCloseable {
     static final int MAX_CLIPBOARD_BYTES = 128 * 1024;
+    /** CA imported from the Settings page, exported alongside the system trust store. */
+    static final String IMPORTED_CA_FILE = "imported-ca.pem";
     static { System.loadLibrary("crossdesk_android"); }
     interface Listener {
         void status(String message);
@@ -156,9 +158,13 @@ final class NativeSession implements AutoCloseable {
         ui(() -> listener.signaling(state, deviceId));
     }
     private File exportTrust() throws Exception {
+        StringBuilder pem = new StringBuilder();
+        // A self-hosted server often uses a private CA that Android's system
+        // store never contains; the Settings page imports it at runtime.
+        File imported = new File(context.getFilesDir(), IMPORTED_CA_FILE);
+        if (imported.isFile()) pem.append(new String(Files.readAllBytes(imported.toPath()), StandardCharsets.US_ASCII));
         TrustManagerFactory factory = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
         factory.init((KeyStore) null);
-        StringBuilder pem = new StringBuilder();
         for (TrustManager manager : factory.getTrustManagers()) {
             if (manager instanceof X509TrustManager trust) {
                 for (X509Certificate certificate : trust.getAcceptedIssuers()) {

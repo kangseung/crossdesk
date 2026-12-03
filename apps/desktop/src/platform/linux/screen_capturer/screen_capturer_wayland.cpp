@@ -78,6 +78,7 @@ int ScreenCapturerWayland::Init(const int fps, cb_desktop_data cb) {
       DisplayInfo(display_name_, 0, 0, kFallbackWidth, kFallbackHeight));
   portal_streams_.clear();
   restore_data_ = LoadDesktopRestoreData();
+  persist_consent_ = true;
   monitor_index_ = 0;
   active_stream_index_ = 0;
   pending_switch_ = -1;

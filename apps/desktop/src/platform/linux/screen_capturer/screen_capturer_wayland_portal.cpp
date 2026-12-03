@@ -643,9 +643,12 @@ bool ScreenCapturerWayland::SelectPortalDevices() {
         AppendDictEntryUint32(&options, "types", WaylandPointerDeviceTypes(dbus_connection_));
         // Persist on the RemoteDesktop interface only: the ScreenCast
         // SelectSources call rejects persist_mode for these sessions.
-        AppendDictEntryUint32(&options, "persist_mode", kPersistModeUntilRevoked);
-        if (!restore_data_.empty()) {
-          AppendDictEntryString(&options, "restore_data", restore_data_);
+        if (persist_consent_) {
+          AppendDictEntryUint32(&options, "persist_mode",
+                                kPersistModeUntilRevoked);
+          if (!restore_data_.empty()) {
+            AppendDictEntryString(&options, "restore_data", restore_data_);
+          }
         }
         AppendDictEntryString(&options, "handle_token",
                               MakeToken("crossdesk_req"));
@@ -926,6 +929,7 @@ void ScreenCapturerWayland::SaveDesktopRestoreData(
 
 void ScreenCapturerWayland::ForgetStoredConsent() {
   restore_data_.clear();
+  persist_consent_ = false;
   std::error_code error;
   std::filesystem::remove(DesktopRestorePath(), error);
   if (error) {

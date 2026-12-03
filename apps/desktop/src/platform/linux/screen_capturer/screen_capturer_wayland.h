@@ -108,6 +108,9 @@ class ScreenCapturerWayland : public ScreenCapturer {
   std::vector<DisplayInfo> display_info_list_;
   std::vector<PortalStreamInfo> portal_streams_;
   std::string restore_data_;
+  // Cleared when the portal rejects the persisted consent, so the retry never
+  // resends options the backend refused.
+  bool persist_consent_ = true;
 
   DBusConnection* dbus_connection_ = nullptr;
   std::string session_handle_;

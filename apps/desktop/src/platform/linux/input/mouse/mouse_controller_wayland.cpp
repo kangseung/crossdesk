@@ -1225,8 +1225,11 @@ bool PlatformMouseController::NotifyWaylandPointerAxisDiscrete(uint32_t axis,
         uint32_t axis_id = axis;
         // Remote actions carry positive = up/left, like Win32 and X11. The
         // portal forwards steps as wl_pointer.axis_discrete, where positive
-        // means down/right, so the sign has to flip on the way in.
-        int32_t discrete_steps = -steps;
+        // means down/right, so the sign has to flip on the way in. One notch
+        // is 120 discrete steps: KWin scales them by 15/120 when it turns the
+        // EIS event into a wl_pointer axis value, so passing the notch count
+        // straight through scrolls 120x too slowly.
+        int32_t discrete_steps = -steps * 120;
         dbus_message_iter_append_basic(iter, DBUS_TYPE_OBJECT_PATH,
                                        &session_handle);
         AppendEmptyOptionsDict(iter);
@@ -1262,26 +1265,17 @@ bool PlatformMouseController::SendWaylandPortalVoidCall(
     append_args(&iter);
   }
 
-  DBusError error;
-  dbus_error_init(&error);
-  DBusMessage* reply = dbus_connection_send_with_reply_and_block(
-      dbus_connection_, message, 5000, &error);
+  // These Notify* methods return nothing, so waiting for a reply only adds a
+  // synchronous round trip to every pointer/keyboard/touch event. Under a fast
+  // motion stream that throttles injection and makes the host pointer lag far
+  // behind the viewer, so fire and forget instead.
+  if (!dbus_connection_send(dbus_connection_, message, nullptr)) {
+    LOG_ERROR("Failed to send {} message", method_name);
+    dbus_message_unref(message);
+    return false;
+  }
   dbus_message_unref(message);
-  if (!reply) {
-    LogDbusError(method_name, &error);
-    dbus_error_free(&error);
-    return false;
-  }
-
-  if (dbus_message_get_type(reply) == DBUS_MESSAGE_TYPE_ERROR) {
-    const char* error_name = dbus_message_get_error_name(reply);
-    LOG_ERROR("{} returned DBus error: {}", method_name,
-              error_name ? error_name : "unknown");
-    dbus_message_unref(reply);
-    return false;
-  }
-
-  dbus_message_unref(reply);
+  dbus_connection_flush(dbus_connection_);
   return true;
 #else
   (void)method_name;

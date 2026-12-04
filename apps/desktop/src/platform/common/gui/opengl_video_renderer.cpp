@@ -1594,10 +1594,11 @@ OpenGlVideoRenderer::RenderLatest(std::string_view remote_id,
 
   const int content_y = std::clamp(top_inset_pixels, 0, target_height);
   const int content_height = target_height - content_y;
+  // A failed upload must not blank the video area: the previous frame is still
+  // valid, and UI-driven repaints would otherwise flash black.
   const bool has_video =
-      upload_succeeded && impl_->uploaded_stream == remote_id &&
-      impl_->texture_width > 0 && impl_->texture_height > 0 &&
-      content_height > 0;
+      impl_->uploaded_stream == remote_id && impl_->texture_width > 0 &&
+      impl_->texture_height > 0 && content_height > 0;
   int video_x = 0;
   int video_y = content_y;
   int video_width = target_width;
@@ -1703,9 +1704,12 @@ OpenGlVideoRenderer::RenderLatest(std::string_view remote_id,
     LOG_WARN("OpenGL NV12 presentation failed: upload={}, draw_error={}, "
              "vao={}; disabling native video until the context is recreated",
              upload_succeeded, draw_error, impl_->vertex_array);
-    // Do not expose the desktop during the UI tick that switches to pixels.
-    glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
-    glClear(GL_COLOR_BUFFER_BIT);
+    // Keep the last good frame visible; clearing here flashes black on every
+    // failed upload during UI-driven repaints.
+    if (!has_video) {
+      glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+      glClear(GL_COLOR_BUFFER_BIT);
+    }
   }
 
   if (impl_->vertex_array != 0) {

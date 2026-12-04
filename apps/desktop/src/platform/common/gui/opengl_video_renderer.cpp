@@ -1693,10 +1693,14 @@ OpenGlVideoRenderer::RenderLatest(std::string_view remote_id,
   const GLenum draw_error = glGetError();
   if (has_video && draw_error == GL_NO_ERROR)
     impl_->uploaded_timing.MarkSubmitted();
+  // One dropped upload with a usable previous frame is not fatal: keep the
+  // native path, otherwise the presenter downgrades to pixel buffers and the
+  // video area flickers on every hiccup.
+  const bool render_failed =
+      draw_error != GL_NO_ERROR || (!upload_succeeded && !has_video);
   RenderOutcome outcome{
-      !upload_succeeded || draw_error != GL_NO_ERROR
-          ? RenderResult::failed
-          : has_video ? RenderResult::rendered : RenderResult::empty,
+      render_failed ? RenderResult::failed
+                    : has_video ? RenderResult::rendered : RenderResult::empty,
       has_video ? source_width : 0, has_video ? source_height : 0,
       has_video ? sequence : 0};
 

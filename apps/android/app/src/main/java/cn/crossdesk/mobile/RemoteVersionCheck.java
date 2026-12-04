@@ -40,17 +40,7 @@ final class RemoteVersionCheck {
     }
 
     private void check() {
-        if (!connected || !receivedHostInfo || attempted) return;
-        attempted = true;
-        // iOS treats missing/invalid peer versions as legacy, without a request.
-        if (version.isEmpty()) { notify.run(); return; }
-        long currentGeneration = generation;
-        String currentVersion = version;
-        request = fetcher.fetch(data -> {
-            if (generation != currentGeneration || !connected) return;
-            request = null;
-            if (data != null && NativeSession.nHasAppUpdate(currentVersion, data)) notify.run();
-        });
+        // 官方版本检查已停用：不再请求更新元数据，也不再提示被控端版本过低。
     }
 
     void reset() {

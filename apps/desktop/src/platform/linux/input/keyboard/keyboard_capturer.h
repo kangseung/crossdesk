@@ -54,6 +54,11 @@ class PlatformKeyboardCapturer final : public KeyboardCapturer {
 
   bool InitWaylandPortal();
   void CleanupWaylandPortal();
+  void StartLockScreenPoll();
+  void StopLockScreenPoll();
+  bool InitUinputKeyboard();
+  void CleanupUinputKeyboard();
+  int SendUinputKey(int evdev_keycode, bool is_down);
   int SendWaylandKeyboardCommand(int key_code, bool is_down, uint32_t scan_code,
                                  bool extended);
   bool NotifyWaylandKeyboardKeysym(int keysym, uint32_t state);
@@ -83,6 +88,15 @@ class PlatformKeyboardCapturer final : public KeyboardCapturer {
   bool wayland_init_attempted_ = false;
   DBusConnection* dbus_connection_ = nullptr;
   std::string wayland_session_handle_;
+  // The Wayland portal can only inject into the unlocked user session. KDE and
+  // GNOME lock screens run their own compositor, so a locked screen is fed by a
+  // kernel-level uinput keyboard instead.
+  std::atomic<bool> lock_poll_started_{false};
+  std::atomic<bool> lock_poll_running_{false};
+  std::atomic<bool> screen_locked_{false};
+  std::thread lock_poll_thread_;
+  std::mutex uinput_mutex_;
+  int uinput_fd_ = -1;
 };
 }  // namespace crossdesk
 #endif

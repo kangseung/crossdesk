@@ -1,11 +1,13 @@
 package cn.crossdesk.mobile;
 
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.drawable.StateListDrawable;
 import android.os.Build;
 import android.os.CancellationSignal;
+import android.text.InputType;
 import android.util.SparseIntArray;
 import android.view.*;
 import android.view.inputmethod.InputMethodManager;
@@ -132,8 +134,40 @@ final class RemoteKeyboard extends LinearLayout {
         else{shortcuts=true;switchKeyboard();}
     }
     private void sendShortcut(RemoteShortcuts.Item item){
-        if(!opened||switching||!item.platform.equals(hostPlatform)||!prepareShortcut())return;
+        if(!opened||switching||!item.platform.equals(hostPlatform))return;
+        if(item.id.equals("__unlock")){unlockHost();return;}
+        if(!prepareShortcut())return;
         modifiers.clear();if(item.service)actions.secureAttention();else actions.chord(item.key,item.modifiers);
+    }
+    private void unlockHost(){
+        String password;
+        try{password=UnlockPassword.load(getContext());}catch(Exception error){unlockFailed(error);return;}
+        if(password.isEmpty()){editUnlockPassword();return;}
+        if(!UnlockPassword.confirm(getContext(),()->typeUnlockPassword(password)))
+            Toast.makeText(getContext(),L10n.tr("此设备不支持指纹验证"),Toast.LENGTH_SHORT).show();
+    }
+    private void typeUnlockPassword(String password){
+        if(!actions.textEdit(0,password))return;
+        actions.key(13);
+    }
+    private void unlockFailed(Exception error){
+        Toast.makeText(getContext(),L10n.tr("读取解锁密码失败")+": "+error.getMessage(),Toast.LENGTH_LONG).show();
+    }
+    private void editUnlockPassword(){
+        Context context=getContext();
+        EditText input=new EditText(context);
+        input.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        input.setSingleLine();
+        try{input.setText(UnlockPassword.load(context));}catch(Exception error){unlockFailed(error);return;}
+        new AlertDialog.Builder(context).setTitle(L10n.tr("电脑解锁密码"))
+                .setMessage(L10n.tr("仅保存在本机，指纹确认后自动输入"))
+                .setView(input)
+                .setPositiveButton(L10n.tr("保存"),(dialog,which)->saveUnlockPassword(input.getText().toString()))
+                .setNeutralButton(L10n.tr("清除"),(dialog,which)->saveUnlockPassword(""))
+                .setNegativeButton(L10n.tr("取消"),null).show();
+    }
+    private void saveUnlockPassword(String password){
+        try{UnlockPassword.save(getContext(),password);}catch(Exception error){unlockFailed(error);}
     }
     private void finishSwitch(){
         if(!switching)return;switching=false;

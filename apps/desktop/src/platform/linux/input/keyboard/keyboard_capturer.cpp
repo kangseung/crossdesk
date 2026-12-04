@@ -8,15 +8,22 @@
 #include <X11/keysym.h>
 
 #include <array>
+#include <chrono>
+#include <cstring>
 #include <exception>
 
 #include <errno.h>
+#include <fcntl.h>
+#include <linux/uinput.h>
 #include <poll.h>
+#include <sys/ioctl.h>
+#include <unistd.h>
 
 #include "keyboard_converter.h"
 #include "linux_evdev_keycode.h"
 #include "platform.h"
 #include "rd_log.h"
+#include "screen_lock.h"
 #include "windows_key_metadata.h"
 
 namespace crossdesk {
@@ -85,6 +92,8 @@ PlatformKeyboardCapturer::PlatformKeyboardCapturer()
 }
 
 PlatformKeyboardCapturer::~PlatformKeyboardCapturer() {
+  StopLockScreenPoll();
+  CleanupUinputKeyboard();
   Unhook();
   CleanupWaylandPortal();
 
@@ -94,6 +103,80 @@ PlatformKeyboardCapturer::~PlatformKeyboardCapturer() {
     display_ = nullptr;
     x11_xtest_available_ = false;
   }
+}
+
+void PlatformKeyboardCapturer::StartLockScreenPoll() {
+  bool expected = false;
+  if (!lock_poll_started_.compare_exchange_strong(expected, true)) return;
+  lock_poll_running_ = true;
+  lock_poll_thread_ = std::thread([this] {
+    while (lock_poll_running_) {
+      screen_locked_ = QueryScreenLock() == ScreenLockState::locked;
+      for (int tick = 0; tick < 20 && lock_poll_running_; ++tick) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+      }
+    }
+  });
+}
+
+void PlatformKeyboardCapturer::StopLockScreenPoll() {
+  lock_poll_running_ = false;
+  if (lock_poll_thread_.joinable()) lock_poll_thread_.join();
+}
+
+bool PlatformKeyboardCapturer::InitUinputKeyboard() {
+  std::lock_guard<std::mutex> lock(uinput_mutex_);
+  if (uinput_fd_ >= 0) return true;
+  const int fd = open("/dev/uinput", O_WRONLY | O_CLOEXEC);
+  if (fd < 0) {
+    LOG_WARN("Open /dev/uinput for locked-screen keyboard failed: {}",
+             std::strerror(errno));
+    return false;
+  }
+  uinput_setup setup{};
+  std::strncpy(setup.name, "CrossDesk virtual keyboard",
+               UINPUT_MAX_NAME_SIZE - 1);
+  setup.id.bustype = BUS_VIRTUAL;
+  bool configured = ioctl(fd, UI_SET_EVBIT, EV_KEY) == 0 &&
+                    ioctl(fd, UI_SET_EVBIT, EV_SYN) == 0;
+  for (int code = 1; configured && code < 256; ++code) {
+    configured = ioctl(fd, UI_SET_KEYBIT, code) == 0;
+  }
+  if (!configured || ioctl(fd, UI_DEV_SETUP, &setup) != 0 ||
+      ioctl(fd, UI_DEV_CREATE) != 0) {
+    LOG_WARN("Create uinput keyboard failed: {}", std::strerror(errno));
+    close(fd);
+    return false;
+  }
+  uinput_fd_ = fd;
+  LOG_INFO("Locked-screen keyboard ready: kernel uinput device created");
+  return true;
+}
+
+void PlatformKeyboardCapturer::CleanupUinputKeyboard() {
+  std::lock_guard<std::mutex> lock(uinput_mutex_);
+  if (uinput_fd_ < 0) return;
+  ioctl(uinput_fd_, UI_DEV_DESTROY);
+  close(uinput_fd_);
+  uinput_fd_ = -1;
+}
+
+int PlatformKeyboardCapturer::SendUinputKey(int evdev_keycode, bool is_down) {
+  std::lock_guard<std::mutex> lock(uinput_mutex_);
+  if (uinput_fd_ < 0 || evdev_keycode < 0) return -1;
+  input_event events[2]{};
+  events[0].type = EV_KEY;
+  events[0].code = static_cast<unsigned short>(evdev_keycode);
+  events[0].value = is_down ? 1 : 0;
+  events[1].type = EV_SYN;
+  events[1].code = SYN_REPORT;
+  events[1].value = 0;
+  const ssize_t written = write(uinput_fd_, events, sizeof(events));
+  if (written != static_cast<ssize_t>(sizeof(events))) {
+    LOG_WARN("uinput keyboard write failed: {}", std::strerror(errno));
+    return -2;
+  }
+  return 0;
 }
 
 bool PlatformKeyboardCapturer::RefreshXTestDevices() {
@@ -349,6 +432,25 @@ int PlatformKeyboardCapturer::Unhook() {
 int PlatformKeyboardCapturer::SendKeyboardCommand(int key_code, bool is_down,
                                           uint32_t scan_code, bool extended) {
   if (IsWaylandSession()) {
+    StartLockScreenPoll();
+    if (screen_locked_) {
+      // The lock screen compositor is not the portal session, so portal events
+      // are dropped there. Feed the kernel instead: uinput reaches whatever
+      // compositor owns the seat.
+      if (InitUinputKeyboard()) {
+        const int locked_evdev_keycode =
+            ResolveLinuxEvdevKeycodeFromWindowsKey(key_code, scan_code, extended);
+        if (locked_evdev_keycode >= 0 &&
+            SendUinputKey(locked_evdev_keycode, is_down) == 0) {
+          return 0;
+        }
+        LOG_WARN(
+            "Locked-screen uinput keyboard injection failed, vk_code={}, "
+            "evdev_keycode={}, is_down={}",
+            key_code, locked_evdev_keycode, is_down);
+      }
+    }
+
     if (!use_wayland_portal_ && !wayland_init_attempted_) {
       wayland_init_attempted_ = true;
       if (InitWaylandPortal()) {

@@ -446,4 +446,6 @@
     <string name="text_f12b8d5f03222a99" formatted="false">"憑證檔無效，未匯入"</string>
     <string name="text_9529bd488a0d47cd" formatted="false">"憑證已匯入，正在重新連線"</string>
     <string name="text_dfcb4b8a1f4e077d" formatted="false">"憑證儲存失敗"</string>
+    <string name="text_98bb56f75aa477fa" formatted="false">"虛擬滑鼠按鍵跟隨指標"</string>
+    <string name="text_66fa8c7999229c6f" formatted="false">"僅觀看"</string>
 </resources>

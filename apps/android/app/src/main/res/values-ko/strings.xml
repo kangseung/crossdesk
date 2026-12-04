@@ -446,4 +446,6 @@
     <string name="text_f12b8d5f03222a99" formatted="false">"인증서 파일이 올바르지 않아 가져오지 않았습니다"</string>
     <string name="text_9529bd488a0d47cd" formatted="false">"인증서를 가져왔습니다. 다시 연결하는 중"</string>
     <string name="text_dfcb4b8a1f4e077d" formatted="false">"인증서를 저장하지 못했습니다"</string>
+    <string name="text_98bb56f75aa477fa" formatted="false">"가상 마우스 버튼이 포인터를 따라 이동"</string>
+    <string name="text_66fa8c7999229c6f" formatted="false">"보기 전용"</string>
 </resources>

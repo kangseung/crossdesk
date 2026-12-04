@@ -446,4 +446,6 @@
     <string name="text_f12b8d5f03222a99" formatted="false">"Ungültige Zertifikatsdatei, nichts importiert"</string>
     <string name="text_9529bd488a0d47cd" formatted="false">"Zertifikat importiert, Verbindung wird neu aufgebaut"</string>
     <string name="text_dfcb4b8a1f4e077d" formatted="false">"Zertifikat konnte nicht gespeichert werden"</string>
+    <string name="text_98bb56f75aa477fa" formatted="false">"Virtuelle Maustasten folgen dem Zeiger"</string>
+    <string name="text_66fa8c7999229c6f" formatted="false">"Nur Ansicht"</string>
 </resources>

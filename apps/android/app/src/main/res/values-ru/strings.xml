@@ -446,4 +446,6 @@
     <string name="text_f12b8d5f03222a99" formatted="false">"Недействительный файл сертификата, импорт отменён"</string>
     <string name="text_9529bd488a0d47cd" formatted="false">"Сертификат импортирован, переподключение"</string>
     <string name="text_dfcb4b8a1f4e077d" formatted="false">"Не удалось сохранить сертификат"</string>
+    <string name="text_98bb56f75aa477fa" formatted="false">"Кнопки виртуальной мыши следуют за указателем"</string>
+    <string name="text_66fa8c7999229c6f" formatted="false">"Только просмотр"</string>
 </resources>

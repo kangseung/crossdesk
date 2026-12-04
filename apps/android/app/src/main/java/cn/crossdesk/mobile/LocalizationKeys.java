@@ -452,6 +452,8 @@ final class LocalizationKeys {
         IDS.put("证书文件无效，未导入", R.string.text_f12b8d5f03222a99);
         IDS.put("证书已导入，正在重新连接", R.string.text_9529bd488a0d47cd);
         IDS.put("证书保存失败", R.string.text_dfcb4b8a1f4e077d);
+        IDS.put("虚拟鼠标按键跟随指针", R.string.text_98bb56f75aa477fa);
+        IDS.put("仅观看", R.string.text_66fa8c7999229c6f);
     }
     private LocalizationKeys() {}
 }

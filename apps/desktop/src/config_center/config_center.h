@@ -19,6 +19,7 @@
 #include <string>
 #include <vector>
 
+#include "privacy/privacy_screen_mode.h"
 
 namespace crossdesk {
 
@@ -79,7 +80,7 @@ class ConfigCenter {
   int SetDaemon(bool enable_daemon);
   int SetPrivacyScreen(bool enable_privacy_screen);
   int SetPrivacyLocalUnlock(bool allowed);
-  int SetPrivacyBlackScreen(bool enabled);
+  int SetPrivacyScreenMode(PrivacyScreenMode mode);
 #ifdef __APPLE__
   int SetAutoVirtualDisplay(bool enabled);
   bool IsAutoVirtualDisplay() const { return auto_virtual_display_.load(); }
@@ -90,6 +91,8 @@ class ConfigCenter {
   int SetTrustedDevicesOnly(bool enabled);
   int SetSaveRemotePreviews(bool enabled);
   int SetPauseVideoWhenMinimized(bool enabled);
+  int SetClipboardSyncEnabled(bool enabled);
+  int SetDeviceClipboardSyncEnabled(const std::string& device, bool enabled);
   int SetSwapMacosCtrlCmd(bool enabled);
   int SetInputSensitivity(const std::string& device, int mouse_percent, int wheel_percent);
   int SetStreamWindowSize(const std::string& device, StreamWindowSize size);
@@ -131,12 +134,14 @@ class ConfigCenter {
   bool IsEnableDaemon() const;
   bool IsEnablePrivacyScreen() const;
   bool IsPrivacyLocalUnlockAllowed() const;
-  bool IsPrivacyBlackScreen() const { return privacy_black_screen_.load(); }
+  PrivacyScreenMode GetPrivacyScreenMode() const { return privacy_screen_mode_.load(); }
   bool IsLockOnDisconnect() const;
   bool IsTrustedDevicesOnly() const;
   bool IsSaveRemotePreviews() const;
   bool IsPauseVideoWhenMinimized() const;
   bool IsCheckUpdates() const { return check_updates_.load(); }
+  bool IsClipboardSyncEnabled() const { return clipboard_sync_enabled_.load(); }
+  bool IsDeviceClipboardSyncEnabled(const std::string& device) const;
   bool IsSwapMacosCtrlCmd() const { return swap_macos_ctrl_cmd_.load(); }
   int GetMouseSensitivityPercent() const { return mouse_sensitivity_percent_.load(); }
   int GetWheelSensitivityPercent(const std::string& device) const;
@@ -187,7 +192,7 @@ class ConfigCenter {
   bool enable_daemon_ = false;
   std::atomic<bool> enable_privacy_screen_{false};
   std::atomic<bool> privacy_local_unlock_allowed_{true};
-  std::atomic<bool> privacy_black_screen_{false};
+  std::atomic<PrivacyScreenMode> privacy_screen_mode_{kDefaultPrivacyScreenMode};
 #ifdef __APPLE__
   std::atomic<bool> auto_virtual_display_{true};
 #endif
@@ -197,6 +202,7 @@ class ConfigCenter {
   std::atomic<bool> save_remote_previews_{true};
   std::atomic<bool> pause_video_when_minimized_{true};
   std::atomic<bool> check_updates_{false};
+  std::atomic<bool> clipboard_sync_enabled_{true};
   std::atomic<bool> swap_macos_ctrl_cmd_{false};
   std::atomic<int> mouse_sensitivity_percent_{100};
   int legacy_wheel_sensitivity_percent_ = 100;

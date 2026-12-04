@@ -446,4 +446,6 @@
     <string name="text_f12b8d5f03222a99" formatted="false">"Archivo de certificado no válido, no se importó nada"</string>
     <string name="text_9529bd488a0d47cd" formatted="false">"Certificado importado, reconectando"</string>
     <string name="text_dfcb4b8a1f4e077d" formatted="false">"No se pudo guardar el certificado"</string>
+    <string name="text_98bb56f75aa477fa" formatted="false">"Los botones del ratón virtual siguen al puntero"</string>
+    <string name="text_66fa8c7999229c6f" formatted="false">"Solo visualización"</string>
 </resources>

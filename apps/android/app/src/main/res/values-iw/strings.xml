@@ -446,4 +446,6 @@
     <string name="text_f12b8d5f03222a99" formatted="false">"קובץ תעודה לא חוקי, לא יובא דבר"</string>
     <string name="text_9529bd488a0d47cd" formatted="false">"התעודה יובאה, מתחבר מחדש"</string>
     <string name="text_dfcb4b8a1f4e077d" formatted="false">"שמירת התעודה נכשלה"</string>
+    <string name="text_98bb56f75aa477fa" formatted="false">"לחצני העכבר הווירטואלי עוקבים אחרי המצביע"</string>
+    <string name="text_66fa8c7999229c6f" formatted="false">"צפייה בלבד"</string>
 </resources>

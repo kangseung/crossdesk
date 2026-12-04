@@ -446,4 +446,6 @@
     <string name="text_f12b8d5f03222a99" formatted="false">"Invalid certificate file, nothing imported"</string>
     <string name="text_9529bd488a0d47cd" formatted="false">"Certificate imported, reconnecting"</string>
     <string name="text_dfcb4b8a1f4e077d" formatted="false">"Failed to save the certificate"</string>
+    <string name="text_98bb56f75aa477fa" formatted="false">"Virtual mouse buttons follow the pointer"</string>
+    <string name="text_66fa8c7999229c6f" formatted="false">"View only"</string>
 </resources>

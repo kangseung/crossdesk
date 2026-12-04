@@ -68,7 +68,6 @@ inline constexpr TranslationRow kTranslationRows[] = {
   {"修改端口", {"修改端口", "Edit port", "Изменить порт", "修改埠", "ポートの編集", "포트 편집", "Port bearbeiten", "Modifier le port", "Editar puerto", "Editar porta", "Bağlantı noktasını değiştir", "שינוי פורט"}},
   {"停留翻页，松开取消", {"停留翻页，松开取消", "Hold to turn page; release to cancel", "Удерживайте для перелистывания; отпустите для отмены", "停留翻頁，鬆開取消", "長押ししてページをめくります。リリースしてキャンセルする", "페이지를 넘기려면 길게 누르세요. 취소하다", "Halten Sie gedrückt, um die Seite umzublättern. Freigabe zum Abbrechen", "Maintenez enfoncé pour tourner la page ; libérer pour annuler", "Mantenga presionado para pasar la página; liberar para cancelar", "Segure para virar a página; liberar para cancelar", "Sayfayı çevirmek için basılı tutun, iptal etmek için bırakın", "החזיקו כדי לעבור עמוד, שחררו כדי לבטל"}},
   {"允许共享此 Mac 的屏幕画面", {"允许共享此 Mac 的屏幕画面", "Allow sharing this Mac’s screen", "Разрешить показ экрана этого Mac", "允許共享此 Mac 的螢幕畫面", "この Mac の画面の共有を許可する", "이 Mac의 화면 공유를 허용합니다", "Erlauben Sie die Freigabe des Bildschirms dieses Mac", "Autoriser le partage de l'écran de ce Mac", "Permitir compartir la pantalla de esta Mac", "Permitir compartilhar a tela deste Mac", "Bu Mac’in ekranının paylaşılmasına izin ver", "לאפשר שיתוף של המסך ב-Mac הזה"}},
-  {"隐私屏使用黑屏画面", {"隐私屏使用黑屏画面", "Use a black privacy screen", "Чёрный экран в режиме приватности", "隱私螢幕使用黑色畫面", "プライバシースクリーンを黒一色にする", "프라이버시 화면을 검은색으로 표시", "Schwarzen Sichtschutzbildschirm verwenden", "Utiliser un écran de confidentialité noir", "Usar una pantalla de privacidad negra", "Usar tela preta no modo de privacidade", "Gizlilik ekranını siyah göster", "מסך פרטיות שחור"}},
   {"允许被控时解锁隐私屏", {"允许被控时解锁隐私屏", "Allow privacy screen unlock while controlled", "Разрешить разблокировку приватного экрана при удалённом управлении", "允許被控時解鎖隱私屏", "制御中にプライバシー画面のロック解除を許可する", "제어되는 동안 개인 정보 보호 화면 잠금 해제 허용", "Entsperren des Sichtschutzbildschirms während der Steuerung zulassen", "Autoriser le déverrouillage de l'écran de confidentialité pendant le contrôle", "Permitir el desbloqueo de la pantalla de privacidad mientras está controlado", "Permitir desbloqueio da tela de privacidade enquanto controlado", "Uzaktan denetim sırasında gizlilik ekranı kilidinin açılmasına izin ver", "לאפשר ביטול של מסך הפרטיות בזמן שליטה מרחוק"}},
   {"允许远程键盘和鼠标控制", {"允许远程键盘和鼠标控制", "Allow remote keyboard and mouse input", "Разрешить удалённый ввод с клавиатуры и мыши", "允許遠端鍵盤和滑鼠控制", "リモートのキーボードとマウスの入力を許可する", "원격 키보드 및 마우스 입력 허용", "Remote-Tastatur- und Mauseingabe zulassen", "Autoriser la saisie au clavier et à la souris à distance", "Permitir la entrada remota de teclado y mouse", "Permitir entrada remota de teclado e mouse", "Uzaktan klavye ve fare kullanımına izin ver", "לאפשר שליטה מרחוק במקלדת ובעכבר"}},
   {"全屏", {"全屏", "Fullscreen", "На весь экран", "全屏", "フルスクリーン", "전체화면", "Vollbild", "Plein écran", "Pantalla completa", "Tela cheia", "Tam ekran", "מסך מלא"}},
@@ -333,6 +332,7 @@ inline constexpr TranslationRow kTranslationRows[] = {
   {"画面偏好", {"画面偏好", "Video Preference", "Режим видео", "畫面偏好", "ビデオ設定", "영상 선호도", "Videopräferenz", "Préférence vidéo", "Preferencia de vídeo", "Preferência de vídeo", "Görüntü tercihi", "העדפות וידאו"}},
   {"画面已停留", {"画面已停留", "Frame stale", "Кадр устарел", "畫面已停留", "フレームが古い", "프레임 부실", "Rahmen veraltet", "Cadre obsolète", "Marco obsoleto", "Quadro obsoleto", "Görüntü dondu", "התמונה קפואה"}},
   {"画面接收中...", {"画面接收中...", "Receiving screen...", "Получение изображения...", "畫面接收中...", "受信画面…", "수신화면...", "Empfangsbildschirm...", "Écran de réception...", "Pantalla de recepción...", "Recebendo tela...", "Ekran görüntüsü alınıyor…", "מקבל את המסך..."}},
+  {"远端 H.265 硬件编码超时。请在被控端切换为 AV1 后重新连接。", {"远端 H.265 硬件编码超时。请在被控端切换为 AV1 后重新连接。", "H.265 hardware encoding timed out on the remote device. Switch it to AV1 and reconnect.", "На удалённом устройстве истекло время ожидания аппаратного кодировщика H.265. Выберите AV1 на этом устройстве и подключитесь снова.", "遠端 H.265 硬體編碼逾時。請在被控端切換為 AV1 後重新連線。", "リモート端末の H.265 ハードウェアエンコードがタイムアウトしました。リモート端末で AV1 に切り替えて再接続してください。", "원격 기기의 H.265 하드웨어 인코딩 시간이 초과되었습니다. 원격 기기에서 AV1으로 전환한 후 다시 연결하세요.", "Zeitüberschreitung bei der H.265-Hardwarekodierung auf dem entfernten Gerät. Stellen Sie dort auf AV1 um und verbinden Sie sich erneut.", "Le délai d’encodage matériel H.265 a expiré sur l’appareil distant. Sélectionnez AV1 sur cet appareil et reconnectez-vous.", "Se agotó el tiempo de espera de la codificación H.265 por hardware en el dispositivo remoto. Cambie a AV1 en ese dispositivo y vuelva a conectarse.", "O tempo de espera da codificação H.265 por hardware no dispositivo remoto expirou. Selecione AV1 nesse dispositivo e reconecte-se.", "Uzak cihazda H.265 donanım kodlaması zaman aşımına uğradı. Uzak cihazda AV1’e geçip yeniden bağlanın.", "תם הזמן הקצוב לקידוד H.265 בחומרה במכשיר המרוחק. יש לבחור AV1 במכשיר המרוחק ולהתחבר מחדש."}},
   {"画面设置", {"画面设置", "Video settings", "Настройки видео", "畫面設定", "ビデオ設定", "영상 설정", "Videoeinstellungen", "Paramètres vidéo", "Configuración de vídeo", "Configurações de vídeo", "Görüntü ayarları", "הגדרות וידאו"}},
   {"画面质量", {"画面质量", "Video Quality", "Качество видео", "畫面質量", "ビデオ品質", "비디오 품질", "Videoqualität", "Qualité vidéo", "Calidad de vídeo", "Qualidade de vídeo", "Görüntü kalitesi", "איכות וידאו"}},
   {"画面采集帧率", {"画面采集帧率", "Video Capture Frame Rate", "Частота захвата видео", "畫面採集幀率", "ビデオキャプチャフレームレート", "비디오 캡처 프레임 속도", "Bildrate der Videoaufnahme", "Fréquence d'images de capture vidéo", "Velocidad de fotogramas de captura de vídeo", "Taxa de quadros de captura de vídeo", "Ekran yakalama kare hızı", "קצב פריימים ללכידת וידאו"}},
@@ -624,6 +624,10 @@ inline constexpr TranslationRow kTranslationRows[] = {
   {"其他设备成功连接到本机后，会显示在这里。", {"其他设备成功连接到本机后，会显示在这里。", "Devices that connect to this computer appear here.", "Здесь появятся устройства, подключавшиеся к этому компьютеру.", "其他裝置成功連線到本機後，會顯示在這裡。", "このコンピューターに接続したデバイスがここに表示されます。", "이 컴퓨터에 연결한 기기가 여기에 표시됩니다.", "Hier erscheinen Geräte, die eine Verbindung zu diesem Computer hergestellt haben.", "Les appareils qui se sont connectés à cet ordinateur s’affichent ici.", "Aquí aparecerán los dispositivos que se conecten a este equipo.", "Os dispositivos que se conectarem a este computador aparecerão aqui.", "Bu bilgisayara bağlanan cihazlar burada görünür.", "כאן יופיעו מכשירים שהתחברו למחשב הזה."}},
   {"主控记录", {"主控记录", "Outgoing", "Исходящие", "主控記錄", "発信履歴", "보낸 연결", "Ausgehend", "Sortantes", "Salientes", "Iniciadas", "Giden", "יוצאים"}},
   {"暂无被控记录", {"暂无被控记录", "No incoming connections yet", "Входящих подключений пока нет", "暫無被控記錄", "着信履歴はまだありません", "아직 받은 연결이 없습니다", "Noch keine eingehenden Verbindungen", "Aucune connexion entrante pour le moment", "Aún no hay conexiones entrantes", "Ainda não há conexões recebidas", "Henüz gelen bağlantı yok", "עדיין אין חיבורים נכנסים"}},
+  {"共享本机麦克风。被控 Windows 电脑需安装标准版 VB-CABLE。", {"共享本机麦克风。被控 Windows 电脑需安装标准版 VB-CABLE。", "Share this microphone. The remote Windows PC needs the standard VB-CABLE driver.", "Поделиться микрофоном. На удалённом компьютере с Windows нужен стандартный драйвер VB-CABLE.", "共享本機麥克風。被控 Windows 電腦須安裝標準版 VB-CABLE。", "このマイクを共有します。接続先の Windows PC に標準版 VB-CABLE が必要です。", "이 마이크를 공유합니다. 원격 Windows PC에 표준 VB-CABLE 드라이버가 필요합니다.", "Dieses Mikrofon freigeben. Der Windows-Zielrechner benötigt die Standardversion von VB-CABLE.", "Partager ce micro. Le PC Windows distant doit disposer de la version standard de VB-CABLE.", "Compartir este micrófono. El PC Windows remoto necesita la versión estándar de VB-CABLE.", "Compartilhar este microfone. O PC Windows remoto precisa da versão padrão do VB-CABLE.", "Bu mikrofonu paylaş. Uzak Windows bilgisayarda standart VB-CABLE sürücüsü yüklü olmalıdır.", "שיתוף המיקרופון הזה. במחשב Windows המרוחק נדרשת הגרסה הרגילה של VB-CABLE."}},
+  {"请在被控 Windows 电脑上确认已安装标准版 VB-CABLE（vb-audio.com/Cable/），且已启用 CABLE Input。再点击麦克风重试，并在远端应用中选择 CABLE Output。", {"请在被控 Windows 电脑上确认已安装标准版 VB-CABLE（vb-audio.com/Cable/），且已启用 CABLE Input。再点击麦克风重试，并在远端应用中选择 CABLE Output。", "On the remote Windows PC, check that standard VB-CABLE (vb-audio.com/Cable/) is installed and CABLE Input is enabled. Click the microphone to retry, then select CABLE Output in the remote app.", "На удалённом компьютере с Windows проверьте, что установлена стандартная версия VB-CABLE (vb-audio.com/Cable/) и включено устройство CABLE Input. Нажмите кнопку микрофона ещё раз и выберите CABLE Output в удалённом приложении.", "請在被控 Windows 電腦上確認已安裝標準版 VB-CABLE（vb-audio.com/Cable/），且已啟用 CABLE Input。再點選麥克風重試，並在遠端應用程式中選擇 CABLE Output。", "接続先の Windows PC で標準版 VB-CABLE（vb-audio.com/Cable/）がインストールされ、CABLE Input が有効になっていることを確認してください。マイクをクリックして再試行し、接続先のアプリで CABLE Output を選んでください。", "원격 Windows PC에 표준 VB-CABLE(vb-audio.com/Cable/)이 설치되어 있고 CABLE Input이 활성화되어 있는지 확인하세요. 마이크를 클릭해 다시 시도한 뒤 원격 앱에서 CABLE Output을 선택하세요.", "Prüfen Sie auf dem Windows-Zielrechner, ob die Standardversion von VB-CABLE (vb-audio.com/Cable/) installiert und CABLE Input aktiviert ist. Klicken Sie erneut auf das Mikrofon und wählen Sie in der Remote-App CABLE Output.", "Sur le PC Windows distant, vérifiez que la version standard de VB-CABLE (vb-audio.com/Cable/) est installée et que CABLE Input est activé. Cliquez à nouveau sur le micro, puis sélectionnez CABLE Output dans l’application distante.", "En el PC Windows remoto, comprueba que la versión estándar de VB-CABLE (vb-audio.com/Cable/) esté instalada y que CABLE Input esté habilitado. Vuelve a pulsar el micrófono y elige CABLE Output en la aplicación remota.", "No PC Windows remoto, verifique se a versão padrão do VB-CABLE (vb-audio.com/Cable/) está instalada e se CABLE Input está habilitado. Clique no microfone para tentar de novo e selecione CABLE Output no aplicativo remoto.", "Uzak Windows bilgisayarda standart VB-CABLE sürücüsünün (vb-audio.com/Cable/) yüklü ve CABLE Input aygıtının etkin olduğunu doğrulayın. Yeniden denemek için mikrofona tıklayın, ardından uzak uygulamada CABLE Output aygıtını seçin.", "במחשב Windows המרוחק יש לוודא שהגרסה הרגילה של VB-CABLE ‏(vb-audio.com/Cable/) מותקנת ושההתקן CABLE Input מופעל. יש ללחוץ שוב על המיקרופון ולבחור ב־CABLE Output ביישום המרוחק."}},
+  {"接收远端麦克风", {"接收远端麦克风", "Receive a remote microphone", "Приём удалённого микрофона", "接收遠端麥克風", "リモートマイクの受信", "원격 마이크 수신", "Remote-Mikrofon empfangen", "Recevoir un micro distant", "Recibir un micrófono remoto", "Receber um microfone remoto", "Uzak mikrofonu al", "קבלת שמע ממיקרופון מרוחק"}},
+  {"下载 VB-CABLE", {"下载 VB-CABLE", "Download VB-CABLE", "Скачать VB-CABLE", "下載 VB-CABLE", "VB-CABLE をダウンロード", "VB-CABLE 다운로드", "VB-CABLE herunterladen", "Télécharger VB-CABLE", "Descargar VB-CABLE", "Baixar VB-CABLE", "VB-CABLE indir", "הורדת VB-CABLE"}},
   {"将本机麦克风共享给被控电脑", {"将本机麦克风共享给被控电脑", "Share this microphone with the remote computer", "Передавать звук с этого микрофона на удалённый компьютер", "將本機麥克風共享給被控電腦", "このマイクをリモートのコンピュータと共有", "내 마이크를 원격 컴퓨터와 공유", "Dieses Mikrofon für den entfernten Computer freigeben", "Partager ce micro avec l’ordinateur distant", "Compartir este micrófono con el equipo remoto", "Compartilhar este microfone com o computador remoto", "Bu mikrofonu uzak bilgisayarla paylaş", "שיתוף המיקרופון הזה עם המחשב המרוחק"}},
   {"停止共享本机麦克风", {"停止共享本机麦克风", "Stop sharing this microphone", "Прекратить передачу звука с этого микрофона", "停止共享本機麥克風", "このマイクの共有を停止", "내 마이크 공유 중지", "Mikrofonfreigabe beenden", "Arrêter le partage de ce micro", "Dejar de compartir este micrófono", "Parar de compartilhar este microfone", "Mikrofon paylaşımını durdur", "הפסקת שיתוף המיקרופון הזה"}},
   {"正在连接麦克风，点击可取消", {"正在连接麦克风，点击可取消", "Connecting microphone. Click to cancel.", "Подключение микрофона. Нажмите для отмены.", "正在連接麥克風，點一下可取消", "マイクを接続中です。クリックでキャンセルします。", "마이크 연결 중입니다. 클릭하면 취소합니다.", "Mikrofon wird verbunden. Zum Abbrechen klicken.", "Connexion du micro en cours. Cliquez pour annuler.", "Conectando el micrófono. Haz clic para cancelar.", "Conectando o microfone. Clique para cancelar.", "Mikrofon bağlanıyor. İptal etmek için tıklayın.", "המיקרופון מתחבר. לחצו לביטול."}},
@@ -653,6 +657,23 @@ inline constexpr TranslationRow kTranslationRows[] = {
   {"控制 Windows 或 Linux 时，Command 对应 Ctrl，Control 对应 Win 或 Super。", {"控制 Windows 或 Linux 时，Command 对应 Ctrl，Control 对应 Win 或 Super。", "When controlling Windows or Linux, Command sends Ctrl and Control sends Win or Super.", "При управлении Windows или Linux клавиша Command отправляет Ctrl, а Control — Win или Super.", "控制 Windows 或 Linux 時，Command 對應 Ctrl，Control 對應 Win 或 Super。", "Windows または Linux の操作時に、Command を Ctrl に、Control を Win または Super に割り当てます。", "Windows 또는 Linux를 제어할 때 Command는 Ctrl로, Control은 Win 또는 Super로 매핑합니다.", "Beim Steuern von Windows oder Linux sendet Command Ctrl und Control sendet Win oder Super.", "Lors du contrôle de Windows ou Linux, Command envoie Ctrl et Control envoie Win ou Super.", "Al controlar Windows o Linux, Command envía Ctrl y Control envía Win o Super.", "Ao controlar o Windows ou Linux, Command envia Ctrl e Control envia Win ou Super.", "Windows veya Linux kontrol edilirken Command tuşu Ctrl, Control tuşu Win veya Super gönderir.", "בעת שליטה ב-Windows או ב-Linux, המקש Command שולח Ctrl והמקש Control שולח Win או Super."}},
   {"仅在控制端播放音频", {"仅在控制端播放音频", "Sound on controller only", "Звук только на управляющем устройстве", "僅在控制端播放音訊", "操作側だけで音を再生", "제어 기기에서만 소리 재생", "Ton nur am Steuergerät", "Son sur l’appareil de contrôle uniquement", "Sonido solo en el dispositivo de control", "Som só no dispositivo de controle", "Ses yalnızca kontrol cihazında", "שמע במכשיר השולט בלבד"}},
   {"本机音频输出静音失败。请检查输出设备和系统音频录制权限。", {"本机音频输出静音失败。请检查输出设备和系统音频录制权限。", "Could not mute local audio. Check the output device and system audio recording permission.", "Не удалось отключить местный звук. Проверьте устройство вывода и разрешение на запись системного звука.", "本機音訊輸出靜音失敗。請檢查輸出裝置和系統音訊錄製權限。", "ローカル出力を消音できません。出力機器とシステム音声の録音権限を確認してください。", "로컬 출력을 음소거할 수 없습니다. 출력 장치와 시스템 오디오 녹음 권한을 확인하세요.", "Lokale Audioausgabe konnte nicht stummgeschaltet werden. Ausgabegerät und Berechtigung zur Systemaudioaufnahme prüfen.", "Impossible de couper le son local. Vérifiez le périphérique de sortie et l’autorisation d’enregistrer le son système.", "No se pudo silenciar la salida local. Compruebe el dispositivo de salida y el permiso para grabar el audio del sistema.", "Não foi possível silenciar o áudio local. Verifique o dispositivo de saída e a permissão para gravar o áudio do sistema.", "Yerel ses kapatılamadı. Çıkış aygıtını ve sistem sesini kaydetme iznini kontrol edin.", "לא ניתן להשתיק את הפלט המקומי. יש לבדוק את התקן הפלט ואת ההרשאה להקלטת שמע המערכת."}},
+  {"隐私屏模式", {"隐私屏模式", "Privacy screen mode", "Режим экрана приватности", "隱私螢幕模式", "プライバシースクリーンのモード", "프라이버시 화면 모드", "Sichtschutzmodus", "Mode de l’écran de confidentialité", "Modo de pantalla de privacidad", "Modo da tela de privacidade", "Gizlilik ekranı modu", "מצב מסך הפרטיות"}},
+  {"隐私提示画面", {"隐私提示画面", "Privacy notice", "Экран с уведомлением", "隱私提示畫面", "プライバシー通知画面", "프라이버시 안내 화면", "Datenschutzhinweis anzeigen", "Avis de confidentialité", "Aviso de privacidad", "Aviso de privacidade", "Gizlilik bildirimi", "הודעת פרטיות"}},
+  {"纯黑画面", {"纯黑画面", "Black screen", "Чёрный экран", "純黑畫面", "黒一色の画面", "검은 화면", "Schwarzer Bildschirm", "Écran noir", "Pantalla negra", "Tela preta", "Siyah ekran", "מסך שחור"}},
+  {"关闭实体显示器", {"关闭实体显示器", "Turn off physical displays", "Отключить физические мониторы", "關閉實體顯示器", "物理ディスプレイをオフにする", "실제 디스플레이 끄기", "Physische Monitore ausschalten", "Éteindre les écrans physiques", "Apagar las pantallas físicas", "Desligar monitores físicos", "Fiziksel ekranları kapat", "כיבוי הצגים הפיזיים"}},
+  {"剪贴板同步", {"剪贴板同步", "Clipboard sync", "Синхронизация буфера обмена", "剪貼簿同步", "クリップボードの同期", "클립보드 동기화", "Zwischenablage-Synchronisierung", "Synchronisation du presse-papiers", "Sincronización del portapapeles", "Sincronização da área de transferência", "Pano eşitleme", "סנכרון לוח העריכה"}},
+  {"允许双向同步复制的文本和文件，可在控制栏按设备关闭。", {"允许双向同步复制的文本和文件，可在控制栏按设备关闭。", "Allow two-way sync of copied text and files. Use the toolbar to turn it off for individual devices.", "Разрешить двустороннюю синхронизацию скопированного текста и файлов. На панели управления её можно отключить для отдельного устройства.", "允許雙向同步複製的文字和檔案，可在控制列針對個別裝置關閉。", "コピーしたテキストとファイルの双方向同期を許可します。ツールバーでデバイスごとにオフにできます。", "복사한 텍스트와 파일의 양방향 동기화를 허용합니다. 도구 모음에서 기기별로 끌 수 있습니다.", "Kopierte Texte und Dateien in beide Richtungen synchronisieren. Über die Symbolleiste lässt sich die Synchronisierung für einzelne Geräte ausschalten.", "Autoriser la synchronisation bidirectionnelle du texte et des fichiers copiés. La barre d’outils permet de la désactiver pour chaque appareil.", "Permite sincronizar el texto y los archivos copiados en ambas direcciones. Puedes desactivar la sincronización para cada dispositivo desde la barra de herramientas.", "Permite sincronizar textos e arquivos copiados nos dois sentidos. Use a barra de ferramentas para desativar a sincronização em dispositivos específicos.", "Kopyalanan metin ve dosyaların iki yönlü eşitlenmesine izin verir. Araç çubuğundan her cihaz için ayrı ayrı kapatabilirsiniz.", "מאפשר סנכרון דו־כיווני של טקסט וקבצים שהועתקו. ניתן לכבות את הסנכרון לכל מכשיר בנפרד בסרגל הכלים."}},
+  {"为此设备开启剪贴板同步", {"为此设备开启剪贴板同步", "Turn on clipboard sync for this device", "Включить синхронизацию буфера обмена для этого устройства", "為此裝置開啟剪貼簿同步", "このデバイスのクリップボード同期をオンにする", "이 기기의 클립보드 동기화 켜기", "Zwischenablage für dieses Gerät synchronisieren", "Activer la synchronisation du presse-papiers pour cet appareil", "Activar la sincronización del portapapeles para este dispositivo", "Ativar a sincronização da área de transferência para este dispositivo", "Bu cihaz için pano eşitlemeyi aç", "הפעלת סנכרון לוח העריכה עבור מכשיר זה"}},
+  {"关闭剪贴板同步", {"关闭剪贴板同步", "Turn off clipboard sync", "Выключить синхронизацию буфера обмена", "關閉剪貼簿同步", "クリップボード同期をオフにする", "클립보드 동기화 끄기", "Synchronisierung der Zwischenablage ausschalten", "Désactiver la synchronisation du presse-papiers", "Desactivar la sincronización del portapapeles", "Desativar a sincronização da área de transferência", "Pano eşitlemeyi kapat", "כיבוי סנכרון לוח העריכה"}},
+  {"请先在设置中开启剪贴板同步", {"请先在设置中开启剪贴板同步", "Turn on clipboard sync in Settings first", "Сначала включите синхронизацию буфера обмена в настройках", "請先在設定中開啟剪貼簿同步", "先に設定でクリップボード同期をオンにしてください", "먼저 설정에서 클립보드 동기화를 켜세요", "Zuerst die Synchronisierung der Zwischenablage in den Einstellungen aktivieren", "Activez d’abord la synchronisation du presse-papiers dans les paramètres", "Primero, activa la sincronización del portapapeles en los ajustes", "Primeiro, ative a sincronização da área de transferência nas configurações", "Önce ayarlardan pano eşitlemeyi açın", "תחילה יש להפעיל את סנכרון לוח העריכה בהגדרות"}},
+  {"无法发送到此位置，请在文件管理器中选择目标目录。", {"无法发送到此位置，请在文件管理器中选择目标目录。", "Cannot send to this location. Choose a destination in the file manager.", "Не удалось отправить в это место. Выберите папку в файловом менеджере.", "無法傳送到此位置，請在檔案管理員中選擇目的資料夾。", "この場所には送信できません。ファイルマネージャーで送信先を選んでください。", "이 위치로 보낼 수 없습니다. 파일 관리자에서 대상 폴더를 선택하세요.", "Senden an diesen Ort fehlgeschlagen. Wählen Sie einen Zielordner im Dateimanager.", "Impossible d’envoyer à cet emplacement. Choisissez un dossier dans le gestionnaire de fichiers.", "No se puede enviar a esta ubicación. Elige una carpeta de destino en el gestor de archivos.", "Não foi possível enviar para este local. Escolha a pasta de destino no gerenciador de arquivos.", "Bu konuma gönderilemiyor. Dosya yöneticisinde bir hedef klasör seçin.", "לא ניתן לשלוח למיקום זה. יש לבחור תיקיית יעד במנהל הקבצים."}},
+  {"仅观看", {"仅观看", "View only", "Только просмотр", "僅觀看", "閲覧のみ", "보기 전용", "Nur Ansicht", "Visualisation uniquement", "Solo visualización", "Somente visualização", "Yalnızca görüntüle", "צפייה בלבד"}},
+  {"开启仅观看", {"开启仅观看", "Turn on view-only mode", "Включить режим просмотра", "開啟僅觀看模式", "閲覧専用モードにする", "보기 전용 모드 켜기", "Ansichtsmodus aktivieren", "Activer le mode visualisation seule", "Activar el modo de solo visualización", "Ativar o modo somente visualização", "Yalnızca görüntüleme modunu aç", "הפעלת מצב צפייה בלבד"}},
+  {"恢复控制", {"恢复控制", "Resume control", "Возобновить управление", "恢復控制", "操作を再開", "제어 재개", "Steuerung fortsetzen", "Reprendre le contrôle", "Reanudar el control", "Retomar o controle", "Denetimi sürdür", "חידוש השליטה"}},
+  {"游戏模式", {"游戏模式", "Game mode", "Игровой режим", "遊戲模式", "ゲームモード", "게임 모드", "Spielmodus", "Mode jeu", "Modo de juego", "Modo de jogo", "Oyun modu", "מצב משחק"}},
+  {"退出游戏模式", {"退出游戏模式", "Exit game mode", "Выйти из игрового режима", "退出遊戲模式", "ゲームモードを終了", "게임 모드 종료", "Spielmodus beenden", "Quitter le mode jeu", "Salir del modo de juego", "Sair do modo de jogo", "Oyun modundan çık", "יציאה ממצב משחק"}},
+  {"按 Esc 退出游戏模式", {"按 Esc 退出游戏模式", "Press Esc to exit game mode", "Нажмите Esc, чтобы выйти из игрового режима", "按 Esc 退出遊戲模式", "Esc キーでゲームモードを終了", "Esc 키를 눌러 게임 모드 종료", "Drücke Esc, um den Spielmodus zu verlassen", "Appuyez sur Esc pour quitter le mode jeu", "Pulsa Esc para salir del modo de juego", "Pressione Esc para sair do modo de jogo", "Oyun modundan çıkmak için Esc tuşuna basın", "לחצו על Esc כדי לצאת ממצב משחק"}},
+  {"无法捕获游戏鼠标", {"无法捕获游戏鼠标", "Could not capture the mouse for this game session", "Не удалось захватить мышь для игры", "無法擷取遊戲滑鼠", "ゲーム用マウスを取得できませんでした", "게임 마우스를 캡처할 수 없습니다", "Spielmaus konnte nicht erfasst werden", "Impossible de capturer la souris pour le jeu", "No se pudo capturar el ratón para el juego", "Não foi possível capturar o mouse para o jogo", "Oyun için fare yakalanamadı", "לא ניתן היה ללכוד את העכבר למשחק"}},
 };
 
 struct NamedTranslation { const char* name; const char* literal; };
@@ -841,6 +862,7 @@ inline constexpr NamedTranslation kNamedTranslations[] = {
   {"p2p_connecting", "正在建立对等连接..."},
   {"p2p_gathering", "正在收集候选地址..."},
   {"receiving_screen", "画面接收中..."},
+  {"remote_hevc_timeout", "远端 H.265 硬件编码超时。请在被控端切换为 AV1 后重新连接。"},
   {"p2p_failed", "对等连接失败"},
   {"connection_auth_throttled", "验证尝试过于频繁，请稍后重试。"},
   {"connection_service_busy", "认证服务繁忙，请稍后重试。"},
@@ -930,7 +952,6 @@ inline constexpr NamedTranslation kNamedTranslations[] = {
   {"wayland_recommendation_message", "为便于持续使用远程桌面，建议注销当前桌面会话，在登录界面选择 X11（Xorg）会话后重新登录。"},
   {"wayland_notice_acknowledge", "我知道了"},
   {"show_main_window", "显示主界面"},
-  {"privacy_black_screen", "隐私屏使用黑屏画面"},
   {"privacy_local_unlock", "允许被控时解锁隐私屏"},
   {"privacy_screen_locked_hint", "隐私屏已开启，本机解锁已禁用"},
   {"privacy_unlocked_title", "隐私屏已被解锁"},
@@ -973,6 +994,10 @@ inline constexpr NamedTranslation kNamedTranslations[] = {
   {"swap_macos_ctrl_cmd", "控制 macOS 时互换 Ctrl 与 Command"},
   {"swap_macos_ctrl_cmd_hint", "控制 macOS 时，Ctrl 对应 Command，Win 或 Super 对应 Control。"},
   {"stream_swap_ctrl_cmd", "互换 Ctrl 与 Command"},
+  {"microphone_windows_enable", "共享本机麦克风。被控 Windows 电脑需安装标准版 VB-CABLE。"},
+  {"microphone_windows_remote_error", "请在被控 Windows 电脑上确认已安装标准版 VB-CABLE（vb-audio.com/Cable/），且已启用 CABLE Input。再点击麦克风重试，并在远端应用中选择 CABLE Output。"},
+  {"receive_microphone", "接收远端麦克风"},
+  {"download_vb_cable", "下载 VB-CABLE"},
   {"microphone_enable", "将本机麦克风共享给被控电脑"},
   {"microphone_disable", "停止共享本机麦克风"},
   {"microphone_pending", "正在连接麦克风，点击可取消"},
@@ -1002,6 +1027,10 @@ inline constexpr NamedTranslation kNamedTranslations[] = {
   {"swap_remote_ctrl_cmd_hint", "控制 Windows 或 Linux 时，Command 对应 Ctrl，Control 对应 Win 或 Super。"},
   {"mute_local_audio", "仅在控制端播放音频"},
   {"mute_local_audio_failed", "本机音频输出静音失败。请检查输出设备和系统音频录制权限。"},
+  {"clipboard_sync", "剪贴板同步"},
+  {"clipboard_sync_hint", "允许双向同步复制的文本和文件，可在控制栏按设备关闭。"},
+  {"clipboard_enable", "为此设备开启剪贴板同步"},
+  {"clipboard_disable", "关闭剪贴板同步"},
 };
 inline constexpr const char* kSlintLiterals[] = {
   "此端口已被占用，",
@@ -1443,6 +1472,7 @@ inline constexpr const char* kSlintLiterals[] = {
   X(p2p_connecting) \
   X(p2p_gathering) \
   X(receiving_screen) \
+  X(remote_hevc_timeout) \
   X(p2p_failed) \
   X(connection_auth_throttled) \
   X(connection_service_busy) \
@@ -1532,7 +1562,6 @@ inline constexpr const char* kSlintLiterals[] = {
   X(wayland_recommendation_message) \
   X(wayland_notice_acknowledge) \
   X(show_main_window) \
-  X(privacy_black_screen) \
   X(privacy_local_unlock) \
   X(privacy_screen_locked_hint) \
   X(privacy_unlocked_title) \
@@ -1575,6 +1604,10 @@ inline constexpr const char* kSlintLiterals[] = {
   X(swap_macos_ctrl_cmd) \
   X(swap_macos_ctrl_cmd_hint) \
   X(stream_swap_ctrl_cmd) \
+  X(microphone_windows_enable) \
+  X(microphone_windows_remote_error) \
+  X(receive_microphone) \
+  X(download_vb_cable) \
   X(microphone_enable) \
   X(microphone_disable) \
   X(microphone_pending) \
@@ -1603,7 +1636,11 @@ inline constexpr const char* kSlintLiterals[] = {
   X(swap_remote_ctrl_cmd) \
   X(swap_remote_ctrl_cmd_hint) \
   X(mute_local_audio) \
-  X(mute_local_audio_failed)
+  X(mute_local_audio_failed) \
+  X(clipboard_sync) \
+  X(clipboard_sync_hint) \
+  X(clipboard_enable) \
+  X(clipboard_disable)
 
 }  // namespace localization
 }  // namespace crossdesk

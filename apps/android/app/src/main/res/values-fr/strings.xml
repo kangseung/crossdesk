@@ -446,4 +446,6 @@
     <string name="text_f12b8d5f03222a99" formatted="false">"Fichier de certificat invalide, rien n\'a été importé"</string>
     <string name="text_9529bd488a0d47cd" formatted="false">"Certificat importé, reconnexion en cours"</string>
     <string name="text_dfcb4b8a1f4e077d" formatted="false">"Impossible d\'enregistrer le certificat"</string>
+    <string name="text_98bb56f75aa477fa" formatted="false">"Les boutons de la souris virtuelle suivent le pointeur"</string>
+    <string name="text_66fa8c7999229c6f" formatted="false">"Visualisation uniquement"</string>
 </resources>

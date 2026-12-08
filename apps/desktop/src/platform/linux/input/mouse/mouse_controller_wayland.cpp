@@ -1224,12 +1224,16 @@ bool PlatformMouseController::NotifyWaylandPointerAxisDiscrete(uint32_t axis,
         const char* session_handle = wayland_session_handle_.c_str();
         uint32_t axis_id = axis;
         // Remote actions carry positive = up/left, like Win32 and X11. The
-        // portal forwards steps as wl_pointer.axis_discrete, where positive
-        // means down/right, so the sign has to flip on the way in. One notch
-        // is 120 discrete steps: KWin scales them by 15/120 when it turns the
-        // EIS event into a wl_pointer axis value, so passing the notch count
-        // straight through scrolls 120x too slowly.
-        int32_t discrete_steps = -steps * 120;
+        // portal forwards steps as a scroll delta where positive means
+        // down/right, so the sign has to flip on the way in.
+        // xdg-desktop-portal-kde 6.3 hands this value to
+        // org_kde_kwin_fake_input.axis(), i.e. a wl_pointer.axis distance where
+        // one physical notch is 15 (KWin reports it as pointerAxisChanged with
+        // no v120 value, and Qt derives an angleDelta of 15 * 8). Sending the
+        // notch count unchanged scrolls one fifteenth of a notch, while 120
+        // scrolls eight notches.
+        constexpr int32_t kAxisUnitsPerNotch = 15;
+        int32_t discrete_steps = -steps * kAxisUnitsPerNotch;
         dbus_message_iter_append_basic(iter, DBUS_TYPE_OBJECT_PATH,
                                        &session_handle);
         AppendEmptyOptionsDict(iter);
